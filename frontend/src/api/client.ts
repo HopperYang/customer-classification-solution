@@ -1,0 +1,131 @@
+import type {
+  EffectiveRuleSet,
+  FieldSchema,
+  RatingResponse,
+  RiskLevelConfig,
+  Rule,
+  RuleRevisionCompare,
+  RuleRevisionDetail,
+  RuleRevisionSummary,
+  ValidationResult,
+} from '../types';
+
+const TOKEN_KEY = 'rating_token';
+
+export function getToken(): string | null {
+  return localStorage.getItem(TOKEN_KEY);
+}
+
+export function setToken(token: string): void {
+  localStorage.setItem(TOKEN_KEY, token);
+}
+
+export function clearToken(): void {
+  localStorage.removeItem(TOKEN_KEY);
+}
+
+async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const token = getToken();
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    ...(options.headers as Record<string, string>),
+  };
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  const response = await fetch(path, { ...options, headers });
+  if (response.status === 401) {
+    clearToken();
+    window.location.href = '/login';
+    throw new Error('Unauthorized');
+  }
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    const detail = body.message || body.error || body.detail;
+    if (response.status === 403) {
+      throw new Error(detail || '没有权限执行此操作');
+    }
+    throw new Error(detail || `请求失败 (${response.status})`);
+  }
+  if (response.status === 204) {
+    return undefined as T;
+  }
+  return response.json();
+}
+
+export const api = {
+  login: (username: string, password: string) =>
+    request<{ token: string; username: string; role: string }>('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ username, password }),
+    }),
+
+  me: () => request<{ token: string; username: string; role: string }>('/api/auth/me'),
+
+  fieldSchemas: () => request<FieldSchema[]>('/api/field-schemas'),
+
+  adminFieldSchemas: () => request<FieldSchema[]>('/api/admin/field-schemas'),
+
+  createFieldSchema: (schema: FieldSchema) =>
+    request<FieldSchema>('/api/admin/field-schemas', {
+      method: 'POST',
+      body: JSON.stringify(schema),
+    }),
+
+  updateFieldSchema: (fieldKey: string, schema: FieldSchema) =>
+    request<FieldSchema>(`/api/admin/field-schemas/${encodeURIComponent(fieldKey)}`, {
+      method: 'PUT',
+      body: JSON.stringify(schema),
+    }),
+
+  effectiveRules: (type: string) =>
+    request<EffectiveRuleSet>(`/api/rulesets/${type}/effective`),
+
+  riskLevelConfigs: () => request<RiskLevelConfig[]>('/api/risk-level-configs'),
+
+  validateRules: (customerType: string, rules: Rule[]) =>
+    request<ValidationResult>('/api/v1/rules/validate', {
+      method: 'POST',
+      body: JSON.stringify({ customerType, rules }),
+    }),
+
+  updateRule: (id: string, rule: Rule) =>
+    request<Rule>(`/api/rules/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(rule),
+    }),
+
+  getRuleRevisions: (ruleId: string) =>
+    request<RuleRevisionSummary[]>(`/api/rules/${ruleId}/revisions`),
+
+  getRuleRevision: (revisionId: string) =>
+    request<RuleRevisionDetail>(`/api/rules/revisions/${revisionId}`),
+
+  compareRuleRevisions: (fromRevisionId: string, toRevisionId: string) =>
+    request<RuleRevisionCompare>(
+      `/api/rules/revisions/compare?from=${encodeURIComponent(fromRevisionId)}&to=${encodeURIComponent(toRevisionId)}`,
+    ),
+
+  previewRating: (body: {
+    requestId: string;
+    customerId: string;
+    customerType: string;
+    facts: Record<string, unknown>;
+  }) =>
+    request<RatingResponse>('/api/v1/rating/preview', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+
+  evaluateRating: (body: {
+    requestId: string;
+    customerId: string;
+    customerType: string;
+    facts: Record<string, unknown>;
+  }) =>
+    request<RatingResponse>('/api/v1/rating/evaluate', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+};

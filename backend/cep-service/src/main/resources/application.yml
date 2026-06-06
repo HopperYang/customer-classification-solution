@@ -1,0 +1,11 @@
+server:
+  port: 8081
+
+spring:
+  data:
+    mongodb:
+      uri: mongodb://demo:demo123@localhost:27017/cep?authSource=admin
+
+logging:
+  level:
+    com.bank.rating.cep: INFO

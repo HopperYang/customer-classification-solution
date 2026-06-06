@@ -1,0 +1,241 @@
+import { useCallback, useEffect, useState } from 'react';
+import { useParams } from 'react-router-dom';
+import { api } from '../api/client';
+import RuleDetailPanel from '../components/rules/RuleDetailPanel';
+import RuleHistoryPanel from '../components/rules/RuleHistoryPanel';
+import ValidationSummary from '../components/ValidationSummary';
+import { customerTypeLabels, ruleCategoryLabels, ruleTypeLabels } from '../constants/labels';
+import type { CustomerType, FieldSchema, Rule, ValidationIssue } from '../types';
+import { extractRuleFieldKeys, formatRuleKeyWithFields } from '../utils/ruleFields';
+import { normalizeRule } from '../utils/segment';
+import { validateRulesLocally } from '../validation/ruleValidation';
+
+export default function RulesPage() {
+  const { type = 'base' } = useParams();
+  const customerType = type.toUpperCase() as CustomerType;
+  const [rules, setRules] = useState<Rule[]>([]);
+  const [schemas, setSchemas] = useState<FieldSchema[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [issues, setIssues] = useState<ValidationIssue[]>([]);
+  const [message, setMessage] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [filter, setFilter] = useState<'ALL' | 'REGULATORY' | 'BUSINESS'>('ALL');
+  const [editorTab, setEditorTab] = useState<'edit' | 'history'>('edit');
+  const [historyRefreshKey, setHistoryRefreshKey] = useState(0);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [schemaData, effective] = await Promise.all([
+        api.fieldSchemas(),
+        api.effectiveRules(customerType),
+      ]);
+      setSchemas(schemaData);
+      setRules(effective.rules.map(normalizeRule));
+      setSelectedId(effective.rules[0]?.id ?? null);
+      setIssues([]);
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : '加载失败');
+    } finally {
+      setLoading(false);
+    }
+  }, [customerType]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  useEffect(() => {
+    setEditorTab('edit');
+  }, [selectedId]);
+
+  const selectedRule = rules.find((r) => r.id === selectedId);
+  const isLocked = selectedRule?.locked || selectedRule?.ruleCategory === 'REGULATORY';
+
+  const filteredRules = rules.filter((r) => {
+    if (filter === 'ALL') return true;
+    return r.ruleCategory === filter;
+  });
+
+  const runValidation = async (currentRules: Rule[]) => {
+    const local = validateRulesLocally(currentRules, schemas);
+    setIssues(local.issues);
+    if (!local.valid) return false;
+    try {
+      const server = await api.validateRules(customerType, currentRules);
+      setIssues(server.issues);
+      return server.valid;
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : '服务端校验失败');
+      return false;
+    }
+  };
+
+  const saveRule = async () => {
+    if (!selectedRule || isLocked) {
+      setMessage('监管规则不允许修改');
+      return;
+    }
+    const valid = await runValidation(rules);
+    if (!valid) {
+      setMessage('请先修正校验错误后再保存');
+      return;
+    }
+    try {
+      await api.updateRule(selectedRule.id, selectedRule);
+      setMessage('保存成功');
+      setHistoryRefreshKey((key) => key + 1);
+      setEditorTab('history');
+      await load();
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : '保存失败');
+    }
+  };
+
+  const updateSelected = (updated: Rule) => {
+    if (updated.locked || updated.ruleCategory === 'REGULATORY') return;
+    const normalized = normalizeRule(updated);
+    setRules((prev) => prev.map((r) => (r.id === normalized.id ? normalized : r)));
+    setIssues(
+      validateRulesLocally(
+        rules.map((r) => (r.id === normalized.id ? normalized : r)),
+        schemas,
+      ).issues,
+    );
+  };
+
+  if (loading) {
+    return <div className="panel">加载中...</div>;
+  }
+
+  return (
+    <div className="rules-page">
+      <div className="page-header">
+        <h2>{customerTypeLabels[customerType] ?? customerType} — 规则管理</h2>
+        <div className="actions">
+          <button type="button" className="btn-secondary" onClick={() => runValidation(rules)}>
+            校验规则
+          </button>
+          <button type="button" onClick={saveRule} disabled={!selectedRule || isLocked}>
+            保存修改
+          </button>
+        </div>
+      </div>
+
+      {message && <div className="info-banner">{message}</div>}
+      <ValidationSummary issues={issues} />
+
+      <div className="filter-tabs">
+        {(['ALL', 'REGULATORY', 'BUSINESS'] as const).map((f) => (
+          <button
+            key={f}
+            type="button"
+            className={`filter-tab ${filter === f ? 'active' : ''}`}
+            onClick={() => setFilter(f)}
+          >
+            {f === 'ALL' ? '全部' : ruleCategoryLabels[f]}
+          </button>
+        ))}
+      </div>
+
+      <div className="rules-layout">
+        <aside className="rule-list">
+          {filteredRules.map((rule) => (
+            <button
+              key={rule.id}
+              type="button"
+              className={`rule-item ${rule.id === selectedId ? 'active' : ''} ${
+                rule.locked || rule.ruleCategory === 'REGULATORY' ? 'regulatory' : ''
+              }`}
+              onClick={() => setSelectedId(rule.id)}
+            >
+              <strong>{rule.name}</strong>
+              <span className="rule-item-meta">
+                {ruleTypeLabels[rule.ruleType] ?? rule.ruleType}
+                {(rule.locked || rule.ruleCategory === 'REGULATORY') && ' · 只读'}
+              </span>
+            </button>
+          ))}
+        </aside>
+
+        <section className="rule-editor panel">
+          {selectedRule ? (
+            <>
+              {isLocked && (
+                <div className="regulatory-banner">
+                  此规则为监管规则，仅可查看，不可修改
+                  {selectedRule.regulationRef && (
+                    <div className="muted">监管依据：{selectedRule.regulationRef}</div>
+                  )}
+                </div>
+              )}
+              {selectedRule.description && (
+                <p className="rule-desc">{selectedRule.description}</p>
+              )}
+
+              <div className="editor-tabs">
+                <button
+                  type="button"
+                  className={`filter-tab ${editorTab === 'edit' ? 'active' : ''}`}
+                  onClick={() => setEditorTab('edit')}
+                >
+                  规则编辑
+                </button>
+                <button
+                  type="button"
+                  className={`filter-tab ${editorTab === 'history' ? 'active' : ''}`}
+                  onClick={() => setEditorTab('history')}
+                >
+                  修改历史
+                </button>
+              </div>
+
+              {editorTab === 'edit' ? (
+                <>
+              <div className="form-row">
+                <label>
+                  <span className="rule-key">
+                    {formatRuleKeyWithFields(selectedRule.id, extractRuleFieldKeys(selectedRule))}
+                  </span>
+                  <span className="field-label">规则名称</span>
+                  <input
+                    value={selectedRule.name}
+                    disabled={isLocked}
+                    onChange={(e) => updateSelected({ ...selectedRule, name: e.target.value })}
+                  />
+                </label>
+                <label className="checkbox field-inline">
+                  <input
+                    type="checkbox"
+                    checked={selectedRule.enabled}
+                    disabled={isLocked}
+                    onChange={(e) =>
+                      updateSelected({ ...selectedRule, enabled: e.target.checked })
+                    }
+                  />
+                  启用此规则
+                </label>
+              </div>
+
+              <RuleDetailPanel
+                rule={selectedRule}
+                schemas={schemas}
+                readOnly={
+                  isLocked ||
+                  !['THRESHOLD_RULE', 'ENUM_SCORE_RULE', 'SCORE_RULE'].includes(selectedRule.ruleType)
+                }
+                onChange={updateSelected}
+              />
+                </>
+              ) : (
+                <RuleHistoryPanel ruleId={selectedRule.id} refreshKey={historyRefreshKey} />
+              )}
+            </>
+          ) : (
+            <p className="muted">请从左侧选择一条规则</p>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}
