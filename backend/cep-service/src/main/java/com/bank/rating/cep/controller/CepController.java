@@ -3,7 +3,6 @@ package com.bank.rating.cep.controller;
 import com.bank.rating.cep.model.*;
 import com.bank.rating.cep.repository.*;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -14,6 +13,7 @@ import java.util.*;
 @RequestMapping("/v1")
 public class CepController {
 
+    private final ClassificationCategoryRepository categoryRepo;
     private final FieldSchemaRepository fieldSchemaRepo;
     private final RuleSetRepository ruleSetRepo;
     private final RuleRepository ruleRepo;
@@ -22,13 +22,15 @@ public class CepController {
     private final RiskLevelConfigRepository riskLevelConfigRepo;
     private final RuleRevisionRepository ruleRevisionRepo;
 
-    public CepController(FieldSchemaRepository fieldSchemaRepo,
+    public CepController(ClassificationCategoryRepository categoryRepo,
+                           FieldSchemaRepository fieldSchemaRepo,
                            RuleSetRepository ruleSetRepo,
                            RuleRepository ruleRepo,
                            ScoreMappingRepository scoreMappingRepo,
                            RatingRecordRepository ratingRecordRepo,
                            RiskLevelConfigRepository riskLevelConfigRepo,
                            RuleRevisionRepository ruleRevisionRepo) {
+        this.categoryRepo = categoryRepo;
         this.fieldSchemaRepo = fieldSchemaRepo;
         this.ruleSetRepo = ruleSetRepo;
         this.ruleRepo = ruleRepo;
@@ -36,6 +38,43 @@ public class CepController {
         this.ratingRecordRepo = ratingRecordRepo;
         this.riskLevelConfigRepo = riskLevelConfigRepo;
         this.ruleRevisionRepo = ruleRevisionRepo;
+    }
+
+    /** 分类规则列表 — 与 classification-category.json 结构一致 */
+    @GetMapping("/classification-categories")
+    public List<ClassificationCategoryDocument> classificationCategories(
+            @RequestParam(required = false) String ratingInputSetCode,
+            @RequestParam(defaultValue = "1") int validStatus) {
+        if (ratingInputSetCode != null && !ratingInputSetCode.isBlank()) {
+            return categoryRepo.findByRatingInputSetCodeAndValidStatusOrderByRatingInputFieldCodeAsc(
+                    ratingInputSetCode, validStatus);
+        }
+        return categoryRepo.findByValidStatusOrderByRatingInputFieldCodeAsc(validStatus);
+    }
+
+    @GetMapping("/classification-categories/{fieldCode}")
+    public ClassificationCategoryDocument classificationCategory(
+            @PathVariable String fieldCode,
+            @RequestParam String ratingInputSetCode) {
+        return categoryRepo.findByRatingInputSetCodeAndRatingInputFieldCode(ratingInputSetCode, fieldCode)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "规则不存在: " + ratingInputSetCode + "/" + fieldCode));
+    }
+
+    @PutMapping("/classification-categories/{fieldCode}")
+    public ClassificationCategoryDocument updateClassificationCategory(
+            @PathVariable String fieldCode,
+            @RequestParam String ratingInputSetCode,
+            @RequestBody ClassificationCategoryDocument body) {
+        ClassificationCategoryDocument existing = categoryRepo
+                .findByRatingInputSetCodeAndRatingInputFieldCode(ratingInputSetCode, fieldCode)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        if (!ratingInputSetCode.equals(body.getRatingInputSetCode())
+                || !fieldCode.equals(body.getRatingInputFieldCode())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "规则集或字段编码不可修改");
+        }
+        body.setId(existing.getId());
+        return categoryRepo.save(body);
     }
 
     @GetMapping("/field-schemas")

@@ -1,0 +1,122 @@
+[
+    {
+        "ratingInputSetCode": "AO",
+        "ratingInputFieldCode": "LOCAL_REGULATION_CHECK",
+        "ratingInputFieldChinese": "命中地方监管黄码/可疑名单",
+        "ratingInputFieldEnglish": "Screening Result upon Local Regulation Check",
+        "ratingInputSegmentations": [
+            {
+                "ratingInputSegmentationCode": "I",
+                "ratingInputSegmentationChinese": "涉及",
+                "ratingInputSegmentationEnglish": "Involved",
+                "ratingInputSegmentationScore": ""
+            },
+            {
+                "ratingInputSegmentationCode": "N",
+                "ratingInputSegmentationChinese": "未涉及",
+                "ratingInputSegmentationEnglish": "Not Involved",
+                "ratingInputSegmentationScore": "0"
+            },
+            {
+                "ratingInputSegmentationCode": "U",
+                "ratingInputSegmentationChinese": "未知",
+                "ratingInputSegmentationEnglish": "Unknown",
+                "ratingInputSegmentationScore": "0"
+            }
+        ],
+        "validStatus": 1,
+        "lastUpdateTime": "2026-06-08T10:00:00.200+08:00"
+    },
+    {
+        "ratingInputSetCode": "AO",
+        "ratingInputFieldCode": "CUSTOMER_REFERRAL_CHANNEL",
+        "ratingInputFieldChinese": "获客渠道",
+        "ratingInputFieldEnglish": "Customer Referral Channel",
+        "ratingInputSegmentations": [
+            {
+                "ratingInputSegmentationCode": "0",
+                "ratingInputSegmentationChinese": "亲友推荐奖励计划",
+                "ratingInputSegmentationEnglish": "Member-Get-Member",
+                "ratingInputSegmentationScore": "0"
+            },
+            {
+                "ratingInputSegmentationCode": "1",
+                "ratingInputSegmentationChinese": "线下活动",
+                "ratingInputSegmentationEnglish": "Offline Event",
+                "ratingInputSegmentationScore": "0"
+            },
+            {
+                "ratingInputSegmentationCode": "2",
+                "ratingInputSegmentationChinese": "其他",
+                "ratingInputSegmentationEnglish": "Other",
+                "ratingInputSegmentationScore": "3"
+            },
+            {
+                "ratingInputSegmentationCode": "3",
+                "ratingInputSegmentationChinese": "无预约到访",
+                "ratingInputSegmentationEnglish": "Walk-In",
+                "ratingInputSegmentationScore": "5"
+            }
+        ],
+        "validStatus": 1,
+        "lastUpdateTime": "2026-06-08T10:00:00.200+08:00"
+    },
+    {
+        "ratingInputSetCode": "AO",
+        "ratingInputFieldCode": "DATE_OF_BIRTH",
+        "ratingInputFieldChinese": "出生日期",
+        "ratingInputFieldEnglish": "Date of Birth",
+        "ratingInputSegmentations": [
+            {
+                "ratingInputSegmentationCode": "A",
+                "ratingInputSegmentationChinese": "<= 20",
+                "ratingInputSegmentationEnglish": "<= 20",
+                "ratingInputSegmentationScore": "0"
+            },
+            {
+                "ratingInputSegmentationCode": "B",
+                "ratingInputSegmentationChinese": "[21, 25]",
+                "ratingInputSegmentationEnglish": "[21, 25]",
+                "ratingInputSegmentationScore": "1"
+            },
+            {
+                "ratingInputSegmentationCode": "C",
+                "ratingInputSegmentationChinese": "[26, 30]",
+                "ratingInputSegmentationEnglish": "[26, 30]",
+                "ratingInputSegmentationScore": "2"
+            },
+            {
+                "ratingInputSegmentationCode": "D",
+                "ratingInputSegmentationChinese": "[31, 35]",
+                "ratingInputSegmentationEnglish": "[31, 35]",
+                "ratingInputSegmentationScore": "3"
+            },
+            {
+                "ratingInputSegmentationCode": "E",
+                "ratingInputSegmentationChinese": "[36, 40]",
+                "ratingInputSegmentationEnglish": "[36, 40]",
+                "ratingInputSegmentationScore": "4"
+            },
+            {
+                "ratingInputSegmentationCode": "F",
+                "ratingInputSegmentationChinese": "[41, 45]",
+                "ratingInputSegmentationEnglish": "[41, 45]",
+                "ratingInputSegmentationScore": "5"
+            },
+            {
+                "ratingInputSegmentationCode": "G",
+                "ratingInputSegmentationChinese": "[46, 50]",
+                "ratingInputSegmentationEnglish": "[46, 50]",
+                "ratingInputSegmentationScore": "6"
+            },
+            {
+                "ratingInputSegmentationCode": "H",
+                "ratingInputSegmentationChinese": "[51, 55]",
+                "ratingInputSegmentationEnglish": "[51, 55]",
+                "ratingInputSegmentationScore": "7"
+            }
+        ],
+        "validStatus": 1,
+        "lastUpdateTime": "2026-06-08T10:00:00.200+08:00"
+    }
+]

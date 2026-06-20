@@ -59,6 +59,7 @@ docker compose -f docker-compose.demo.yml up --build
 | rating | `POST /api/v1/rules/validate` | 规则校验 |
 | rating | `POST /api/v1/rating/preview` | 试算（不落库） |
 | rating | `POST /api/v1/rating/evaluate` | 正式评级（写 CEP） |
+| cep | `GET /v1/classification-categories` | 分类规则列表（与 classification-category.json 一致） |
 | cep | `GET /v1/field-schemas` | 字段元数据 |
 | cep | `POST /v1/rating-records` | 评级结果落库 |
 
