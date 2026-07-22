@@ -3,10 +3,11 @@ package com.bank.rating.service;
 import org.springframework.stereotype.Component;
 
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 
 /**
- * BR-006：由身份证前四位与开户城市码派生 isRemoteAccountOpening。
+ * 派生事实：BR-006 异地开户；BR-004 邮箱域名。
  */
 @Component
 public class CustomerFactEnricher {
@@ -15,6 +16,8 @@ public class CustomerFactEnricher {
     public static final String ACCOUNT_OPEN_CITY = "accountOpenCity";
     public static final String HUKOU_CITY = "hukouCityCode";
     public static final String REMOTE_FLAG = "isRemoteAccountOpening";
+    public static final String EMAIL = "email";
+    public static final String EMAIL_DOMAIN = "emailDomain";
 
     public Map<String, Object> enrich(Map<String, Object> facts) {
         Map<String, Object> out = new LinkedHashMap<>(facts != null ? facts : Map.of());
@@ -28,7 +31,25 @@ public class CustomerFactEnricher {
                 out.put(REMOTE_FLAG, !hukou.equals(openCity));
             }
         }
+
+        String domain = extractEmailDomain(asString(out.get(EMAIL)));
+        if (domain != null) {
+            out.put(EMAIL_DOMAIN, domain);
+        }
         return out;
+    }
+
+    /** 取 @ 后域名并小写；无效邮箱返回 null。 */
+    static String extractEmailDomain(String email) {
+        if (email == null || email.isBlank()) {
+            return null;
+        }
+        int at = email.lastIndexOf('@');
+        if (at < 0 || at == email.length() - 1) {
+            return null;
+        }
+        String domain = email.substring(at + 1).trim().toLowerCase(Locale.ROOT);
+        return domain.isEmpty() ? null : domain;
     }
 
     static String normalizeCityCode(String raw) {

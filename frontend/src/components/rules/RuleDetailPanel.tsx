@@ -8,6 +8,8 @@ import { actionToText, conditionToText } from '../../utils/conditionText';
 import type { FieldSchema, Rule } from '../../types';
 import ThresholdRuleEditor from '../ThresholdRuleEditor';
 import EnumScoreRuleEditor from '../EnumScoreRuleEditor';
+import DomainScoreRuleEditor from '../DomainScoreRuleEditor';
+import ForceLevelRuleEditor from '../ForceLevelRuleEditor';
 import ScoreRuleEditor from '../ScoreRuleEditor';
 
 interface Props {
@@ -76,25 +78,35 @@ export default function RuleDetailPanel({ rule, schemas, readOnly, onChange }: P
 
       {rule.ruleType === 'ENUM_SCORE_RULE' && (
         <section className="rule-section">
-          <h4>枚举评分设置</h4>
-          <p className="muted">按「{fieldLabel}」不同取值给予不同得分</p>
+          <h4>{rule.field === 'emailDomain' ? '邮箱域名得分表' : '枚举评分设置'}</h4>
+          <p className="muted">
+            {rule.field === 'emailDomain'
+              ? '按邮箱域名（@ 之后）配置得分；可新增如 microsoft.com → 0'
+              : `按「${fieldLabel}」不同取值给予不同得分`}
+          </p>
           {readOnly ? (
             <table className="compact-table">
               <thead>
                 <tr>
-                  <th>取值</th>
+                  <th>{rule.field === 'emailDomain' ? '域名' : '取值'}</th>
                   <th>得分</th>
                 </tr>
               </thead>
               <tbody>
                 {(rule.enumScores ?? []).map((entry, i) => (
                   <tr key={i}>
-                    <td>{labelEnum(rule.field ?? '', entry.value)}</td>
+                    <td>
+                      {rule.field === 'emailDomain'
+                        ? entry.value
+                        : labelEnum(rule.field ?? '', entry.value)}
+                    </td>
                     <td>{entry.score} 分</td>
                   </tr>
                 ))}
               </tbody>
             </table>
+          ) : rule.field === 'emailDomain' ? (
+            <DomainScoreRuleEditor rule={rule} onChange={handleChange} />
           ) : (
             <EnumScoreRuleEditor rule={rule} schemas={schemas} onChange={handleChange} />
           )}
@@ -105,9 +117,16 @@ export default function RuleDetailPanel({ rule, schemas, readOnly, onChange }: P
         rule.ruleType === 'BLACKLIST_RULE' ||
         rule.ruleType === 'OVERRIDE_RULE') && (
         <section className="rule-section">
-          <h4>{rule.ruleType === 'SCORE_RULE' ? '条件得分设置' : '触发条件'}</h4>
+          <h4>
+            {rule.ruleType === 'SCORE_RULE'
+              ? '条件得分设置'
+              : '强制定级设置'}
+          </h4>
           {rule.ruleType === 'SCORE_RULE' && !readOnly ? (
             <ScoreRuleEditor rule={rule} schemas={schemas} onChange={handleChange} />
+          ) : (rule.ruleType === 'BLACKLIST_RULE' || rule.ruleType === 'OVERRIDE_RULE') &&
+            !readOnly ? (
+            <ForceLevelRuleEditor rule={rule} schemas={schemas} onChange={handleChange} />
           ) : (
             <>
               <div className="readable-box">
@@ -120,7 +139,7 @@ export default function RuleDetailPanel({ rule, schemas, readOnly, onChange }: P
             </>
           )}
           {rule.ruleType === 'BLACKLIST_RULE' && (
-            <p className="muted tip">命中后不再继续后续规则计算（监管短路）</p>
+            <p className="muted tip">命中后可短路后续规则计算（见上方开关）</p>
           )}
         </section>
       )}

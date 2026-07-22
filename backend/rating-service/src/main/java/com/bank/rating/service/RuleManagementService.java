@@ -41,9 +41,6 @@ public class RuleManagementService {
 
     public Rule saveRule(Rule rule) {
         Rule existing = strategyStore.getRule(rule.id());
-        if (existing.isRegulatory()) {
-            throw new IllegalStateException("监管规则不允许修改: " + rule.id());
-        }
 
         List<RuleChangeDto> changes = ruleDiffService.diff(existing, rule);
         if (!changes.isEmpty()) {

@@ -22,6 +22,7 @@ const defaultFacts: Record<string, unknown> = {
   isJudicialFreeze: false,
   isPep: false,
   isSeriousViolation: false,
+  LOCAL_REGULATION_CHECK: '未涉及',
   nationalityRisk: 'LOW',
   blacklistRegions: [],
   industryCode: 'IT',
@@ -38,6 +39,11 @@ const samplePresets: { label: string; type: string; facts: Record<string, unknow
     label: '监管黑名单',
     type: 'RETAIL',
     facts: { ...defaultFacts, isRegulatoryBlacklist: true, blacklistRegions: ['SH_REGULATORY'] },
+  },
+  {
+    label: '地方监管涉及',
+    type: 'RETAIL',
+    facts: { ...defaultFacts, LOCAL_REGULATION_CHECK: '涉及' },
   },
   {
     label: '未成年人',

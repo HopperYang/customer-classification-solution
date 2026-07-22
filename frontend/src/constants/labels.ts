@@ -57,6 +57,11 @@ export const enumValueLabels: Record<string, Record<string, string>> = {
   regionCode: { SH: '上海', BJ: '北京', GZ: '广州', SZ: '深圳', OTHER: '其他' },
   kycLevel: { BASIC: '基础', STANDARD: '标准', ENHANCED: '增强' },
   nationalityRisk: { LOW: '低风险', MEDIUM: '中风险', HIGH: '高风险', PROHIBITED: '禁止类' },
+  LOCAL_REGULATION_CHECK: {
+    涉及: '涉及',
+    未涉及: '未涉及',
+    其他: '其他',
+  },
   blacklistRegions: {
     SH_REGULATORY: '上海监管名单',
     BJ_REGULATORY: '北京监管名单',
@@ -82,7 +87,7 @@ export const fieldGroups: { title: string; fields: string[] }[] = [
   { title: '职业与收入', fields: ['jobTitle', 'companySize', 'industryCode', 'annualIncome', 'isSalaryAccount'] },
   { title: '账户与合规', fields: ['accountAgeYears', 'kycLevel', 'kycExpiredDays', 'nationalityRisk'] },
   { title: '征信与交易', fields: ['creditOverdueCount', 'monthlyNonCounterTxCount', 'hasAbnormalTransaction'] },
-  { title: '监管标识', fields: ['isRegulatoryBlacklist', 'isSanctionList', 'isJudicialFreeze', 'isPep', 'isSeriousViolation', 'blacklistRegions'] },
+  { title: '监管标识', fields: ['LOCAL_REGULATION_CHECK', 'isRegulatoryBlacklist', 'isSanctionList', 'isJudicialFreeze', 'isPep', 'isSeriousViolation', 'blacklistRegions'] },
   { title: '私人银行', fields: ['privateAum'] },
 ];
 

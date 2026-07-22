@@ -1,6 +1,6 @@
 # Mock 数据说明
 
-本文档描述 Demo 环境中的种子数据，包括**风险等级与非柜面转账额度上限表**、**监管规则**（不可修改）与**业务规则**（可配置）。
+本文档描述 Demo 环境中的种子数据，包括**风险等级与非柜面转账额度上限表**、**监管规则**（可配置强制等级，走 Maker-Checker）与**业务规则**（可配置）。
 
 > 重置种子数据：`docker compose -f docker-compose.demo.yml down -v` 后重新启动 MongoDB 与 CEP 服务。
 
@@ -22,8 +22,9 @@
 **说明：**
 
 - **非柜面**：网上银行、手机银行、ATM 等非柜台渠道转账。
-- **监管锁定**：带此标记的等级参数仅合规/科技运维可变更，业务规则编辑页不可修改。
-- 命中**监管规则**时直接强制映射至对应等级，不再累加业务得分。
+- **监管锁定**：带此标记的等级参数在本系统元数据页不可改；**不设单独合规编辑权限**（变更走库外流程）。
+- 命中**硬监管规则**时直接强制映射至对应等级，不再累加业务得分。
+- **地方监管专项**（BR-005，如 `LOCAL_REGULATION_CHECK`）为业务规则，由 Maker 提交、Checker 批准后生效，与普通评分规则同一套权限。
 
 API：`GET /api/risk-level-configs`（经 rating-service 代理 CEP）
 
@@ -59,7 +60,7 @@ API：`GET /api/risk-level-configs`（经 rating-service 代理 CEP）
 
 ---
 
-## 3. 监管规则（`ruleCategory=REGULATORY`, `locked=true`）
+## 3. 监管规则（`ruleCategory=REGULATORY`）
 
 | 规则 ID | 名称 | 优先级 | 触发条件 | 强制等级 | 监管依据 |
 |---------|------|--------|----------|----------|----------|
@@ -71,11 +72,10 @@ API：`GET /api/risk-level-configs`（经 rating-service 代理 CEP）
 | `rule_reg_minor` | 未成年人限制 | 6 | 年龄 &lt; 18 | R3 | 未成年人账户管理规定 |
 | `rule_reg_high_risk_country` | 禁止类国籍 | 7 | 国籍风险=PROHIBITED | R5 | FATF 清单 |
 
-**保护机制：**
+**维护方式：**
 
-- CEP `PUT /v1/rules/{id}` 对 `locked=true` 返回 **403**
-- rating-service 保存前二次校验
-- 前端监管规则只读展示，保存按钮禁用
+- 本系统规则页可修改触发条件与**强制等级**，提交复核后生效
+- 与业务规则共用 Maker / Checker authority，不另设监管编辑权限
 
 ---
 
@@ -148,7 +148,8 @@ API：`GET /api/risk-level-configs`（经 rating-service 代理 CEP）
 
 ## 7. 扩展建议
 
-1. **新增业务规则**：仅 `BUSINESS` 类型，通过前端编辑 + 校验 + 发布。
-2. **新增监管规则**：仅运维/合规通过 CEP 管理端或数据库脚本，设置 `locked=true`。
-3. **地区监管名单**：通过 CEP 同步外部名单服务，本系统只读引用。
-4. **额度表变更**：R5/R4/R3 变更需合规审批；R2/R1/PRIVATE_VIP 可由业务申请调整。
+1. **新增业务规则**：仅 `BUSINESS` 类型，通过前端编辑 + Maker-Checker。
+2. **监管规则**（`REGULATORY`）：本系统可改条件与强制等级，走同一 Maker-Checker。
+3. **地方监管专项 / 特殊城市**（BR-005）：同上，权限同 Maker/Checker。
+4. **地区监管名单数据**：外部同步，本系统只读引用事实字段。
+5. **额度表**：非 `regulatoryLocked` 项可由业务维护；锁定项本系统内只读。

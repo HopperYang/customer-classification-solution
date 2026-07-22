@@ -54,7 +54,7 @@
 | **P1** | 字段 Schema 增改 | 影响引擎可配置面 |
 | **P2** | 风险等级额度表 | 非 `regulatoryLocked` 的项应走复核 |
 | **排除** | 试算 `preview`、只读查询、登录 | 不改生产配置 |
-| **特殊** | `REGULATORY` / `locked` 规则 | **禁止 Maker 修改**；不允许进入 `PENDING_REVIEW` |
+| **特殊** | `REGULATORY` 监管规则 | **可在本系统修改**（含强制等级）；与业务规则相同走 Maker-Checker；不设单独监管编辑 authority |
 
 ### 1.3 与现有能力的关系
 
@@ -293,7 +293,7 @@ Base path：`/api`（与现有前端代理一致）。除特别说明外均需�
 服务端负责：
 
 1. 加载当前生效规则 → `snapshotBefore`
-2. 校验非 REGULATORY/locked
+2. 校验目标规则存在
 3. `RuleDiffService.diff` → `changes`
 4. `baseVersion` 暂可不写死，**在 submit 时重新读取并锁定**（推荐）
 5. `status=DRAFT`，填充 `maker.userId/username`（创建时），`submittedAt` 在 submit 时填写
@@ -332,7 +332,7 @@ approve(crId, checker):
   assert checker.userId != cr.maker.userId          // SoD → 403
   current = loadActiveRule(cr.targetId)
   assert current.configVersion == cr.baseVersion    // 否则 409
-  assert not current.regulatory/locked for UPDATE   // 双保险
+  // 监管规则允许 UPDATE（含强制等级），与业务规则相同走变更单
   // apply
   saveActive(cr.snapshotAfter with:
       configVersion = baseVersion + 1
@@ -374,7 +374,7 @@ submit(crId, maker):
 2. **方法级鉴权**：`@PreAuthorize("hasAuthority('RATING_CONFIG_MAKER')")` / `hasAuthority('RATING_CONFIG_CHECKER')`（命名以实现约定为准）。
 3. **幂等**：`approve`/`submit` 依赖状态机；重复 approve 已是 `APPROVED` 时返回当前态或 `409`，禁止二次 apply。
 4. **审计不可改**：`change_requests` 进入 `APPROVED`/`CANCELLED` 后禁止改 `snapshot*`/`changes`；历史 revision 只追加。
-5. **监管规则**：创建/更新变更单时若目标为 REGULATORY/locked → `403`。
+5. **监管规则**：可创建/更新变更单（含强制等级配置），与业务规则同一鉴权。
 6. **通知（标准流程，见 §6.1）**：提交须通知 Checker；批准/驳回须通知 Maker。
 7. **时效（二期可选）**：`PENDING_REVIEW` 超 N 天 → `EXPIRED`。
 
@@ -536,7 +536,7 @@ submit(crId, maker):
 3. Maker 调用 approve 自己的单 → **403**。
 4. 同一 `targetId` 已有 `PENDING_REVIEW` 时再次 submit → **409**。
 5. 批准时若生效 `configVersion` 已变 → **409**，且生效库不被错误覆盖。
-6. `locked` / `REGULATORY` 规则无法创建 UPDATE 类变更单 → **403**。
+6. 监管规则可提交 UPDATE 变更单并配置强制等级 → 批准后生效。
 7. 每笔生效变更可追溯：`lastChangeRequestId` + maker/checker + `changes` + `rule_revisions.changeRequestId`。
 8. 驳回必须有 `comment`；驳回后生效库不变。
 9. **无 `RATING_CONFIG_CHECKER` 无法访问待办/approve；无 MAKER 无法 submit。**

@@ -4,37 +4,42 @@ import com.bank.rating.domain.EnumScore;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Locale;
 
 @Component
 public class EnumScoreEvaluator {
 
     public int evaluate(String value, List<EnumScore> enumScores) {
-        if (value == null || enumScores == null) {
-            return 0;
-        }
-        for (EnumScore entry : enumScores) {
-            if (value.equals(entry.value())) {
-                return entry.score();
-            }
-        }
-        return 0;
+        EnumScore match = findMatch(value, enumScores);
+        return match == null ? 0 : match.score();
     }
 
     public boolean hasMatch(String value, List<EnumScore> enumScores) {
-        if (value == null || enumScores == null) {
-            return false;
-        }
-        return enumScores.stream().anyMatch(e -> value.equals(e.value()));
+        return findMatch(value, enumScores) != null;
     }
 
     public String describeMatch(String value, List<EnumScore> enumScores, String fieldLabel) {
         if (value == null) {
             return fieldLabel + " 无值";
         }
-        int score = evaluate(value, enumScores);
-        if (score > 0 || hasMatch(value, enumScores)) {
-            return fieldLabel + " = " + value + " → " + score + " 分";
+        EnumScore match = findMatch(value, enumScores);
+        if (match != null) {
+            return fieldLabel + " = " + value + " → " + match.score() + " 分";
         }
         return fieldLabel + " = " + value + " 未配置得分";
+    }
+
+    private static EnumScore findMatch(String value, List<EnumScore> enumScores) {
+        if (value == null || enumScores == null) {
+            return null;
+        }
+        String normalized = value.trim().toLowerCase(Locale.ROOT);
+        for (EnumScore entry : enumScores) {
+            if (entry.value() != null
+                    && normalized.equals(entry.value().trim().toLowerCase(Locale.ROOT))) {
+                return entry;
+            }
+        }
+        return null;
     }
 }

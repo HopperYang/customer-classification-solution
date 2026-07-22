@@ -6,6 +6,8 @@ interface Props {
   rule: Rule;
   schemas: FieldSchema[];
   onChange: (rule: Rule) => void;
+  /** 强制定级场景下隐藏「命中得分」 */
+  hideScore?: boolean;
 }
 
 function defaultValueForField(schema: FieldSchema | undefined, operator: string): unknown {
@@ -123,7 +125,7 @@ function ConditionValueInput({
   );
 }
 
-export default function ScoreRuleEditor({ rule, schemas, onChange }: Props) {
+export default function ScoreRuleEditor({ rule, schemas, onChange, hideScore }: Props) {
   const form = parseScoreRuleForm(rule);
 
   const updateForm = (patch: Partial<typeof form>) => {
@@ -171,14 +173,16 @@ export default function ScoreRuleEditor({ rule, schemas, onChange }: Props) {
             <option value="OR">任一满足 (OR)</option>
           </select>
         </label>
-        <label>
-          命中得分
-          <input
-            type="number"
-            value={form.score}
-            onChange={(e) => updateForm({ score: Number(e.target.value) })}
-          />
-        </label>
+        {!hideScore && (
+          <label>
+            命中得分
+            <input
+              type="number"
+              value={form.score}
+              onChange={(e) => updateForm({ score: Number(e.target.value) })}
+            />
+          </label>
+        )}
       </div>
 
       <div className="segments">

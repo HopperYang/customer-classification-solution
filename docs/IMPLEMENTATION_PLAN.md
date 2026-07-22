@@ -47,8 +47,8 @@ flowchart TD
 | BR-001 | `risk_level_configs` / H5 | 已有种子与 API | 对齐业务 JSON；额度只从此表解析 |
 | BR-002 | 职业主数据 H3 + `ENUM_SCORE_RULE` | 字段 enum + 枚举规则已有 | 职业列表上收元数据中心；规则页只改分 |
 | BR-003 | `THRESHOLD_RULE` | 已有分段 | 年龄/年收入字段 Key 与 UI 分段表 |
-| BR-004 | `SCORE_RULE` / 模式表 | CONTAINS 可用 | UI 做成域名得分表；命中策略待业务定后固化 |
-| BR-005 | `BLACKLIST_RULE` + `FORCE_RISK_LEVEL` | 引擎已支持短路 | 元数据「特殊城市强制」编辑器 + 规则页；提交复核后生效 |
+| BR-004 | 域名得分表 `ENUM_SCORE_RULE` | `email`→`emailDomain` 派生 | 规则页域名表；默认 gmail=1 / 163=2 / qq=2；可增删 |
+| BR-005 | `BLACKLIST_RULE` + `FORCE_RISK_LEVEL` | 引擎已支持短路 | 特殊城市/监管规则均可在系统内改强制等级；提交 Maker-Checker |
 | BR-006 | 派生 `isRemoteAccountOpening` | 无专用派生 | 身份证前四位 vs 开户 `cityCode`；再 ENUM/条件计分 |
 | BR-007 | ChangeRequest + 通知 + 待办 | 设计已有、代码未做 | 见 `maker-checker-design.md` |
 | BR-008 | 元数据中心路由/页 | 字段/等级分散 | 新建 H1～H5 聚合 UI + API |
@@ -130,7 +130,7 @@ flowchart TD
 ### 步骤 5 — 评分规则配置体验 BR-002～004（2～3 天）
 
 - [x] 既有枚举/分段编辑器保留；规则提交走复核  
-- [x] 邮箱 CONTAINS 种子规则 `rule_email_domain`  
+- [x] 邮箱域名得分表 `rule_email_domain`（gmail=1 / 163=2 / qq=2，可增删域名）  
 - [x] 试算表单增加身份证/开户城市/邮箱  
 
 ### 步骤 6 — 强制定级配置 BR-005（2 天）

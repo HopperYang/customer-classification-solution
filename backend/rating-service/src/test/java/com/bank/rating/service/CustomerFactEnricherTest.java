@@ -34,4 +34,10 @@ class CustomerFactEnricherTest {
                 "accountOpenCity", "110105"));
         assertEquals(false, out.get("isRemoteAccountOpening"));
     }
+
+    @Test
+    void extractsEmailDomainLowercase() {
+        Map<String, Object> out = enricher.enrich(Map.of("email", "User@Gmail.COM"));
+        assertEquals("gmail.com", out.get("emailDomain"));
+    }
 }

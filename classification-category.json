@@ -6,21 +6,21 @@
         "ratingInputFieldEnglish": "Screening Result upon Local Regulation Check",
         "ratingInputSegmentations": [
             {
-                "ratingInputSegmentationCode": "I",
+                "ratingInputSegmentationCode": "涉及",
                 "ratingInputSegmentationChinese": "涉及",
                 "ratingInputSegmentationEnglish": "Involved",
                 "ratingInputSegmentationScore": ""
             },
             {
-                "ratingInputSegmentationCode": "N",
+                "ratingInputSegmentationCode": "未涉及",
                 "ratingInputSegmentationChinese": "未涉及",
                 "ratingInputSegmentationEnglish": "Not Involved",
                 "ratingInputSegmentationScore": "0"
             },
             {
-                "ratingInputSegmentationCode": "U",
-                "ratingInputSegmentationChinese": "未知",
-                "ratingInputSegmentationEnglish": "Unknown",
+                "ratingInputSegmentationCode": "其他",
+                "ratingInputSegmentationChinese": "其他",
+                "ratingInputSegmentationEnglish": "Other",
                 "ratingInputSegmentationScore": "0"
             }
         ],

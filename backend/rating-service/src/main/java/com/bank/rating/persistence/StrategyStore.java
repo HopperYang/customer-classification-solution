@@ -83,17 +83,14 @@ public class StrategyStore {
     public Rule updateRule(Rule rule) {
         RuleDocument existing = ruleRepo.findById(rule.id())
                 .orElseThrow(() -> new IllegalArgumentException("规则不存在: " + rule.id()));
-        if (existing.isLocked() || "REGULATORY".equals(existing.getRuleCategory())) {
-            throw new IllegalStateException("监管规则不允许修改: " + rule.id());
-        }
         RuleDocument doc = toRuleDocument(rule);
         doc.setConfigVersion(existing.getConfigVersion() <= 0 ? 1 : existing.getConfigVersion());
         doc.setLastChangeRequestId(existing.getLastChangeRequestId());
         doc.setEffectiveFrom(existing.getEffectiveFrom());
         doc.setEffectiveBy(existing.getEffectiveBy());
-        doc.setLocked(false);
+        // 保留分类；locked 仅作展示标记，不再阻止本系统修改
         if (doc.getRuleCategory() == null) {
-            doc.setRuleCategory("BUSINESS");
+            doc.setRuleCategory(existing.getRuleCategory() != null ? existing.getRuleCategory() : "BUSINESS");
         }
         return toRule(ruleRepo.save(doc));
     }
@@ -111,17 +108,13 @@ public class StrategyStore {
         if (currentVersion != baseVersion) {
             throw new ConflictException("目标已被其他变更生效，请基于最新版本重新发起");
         }
-        if (existing.isLocked() || "REGULATORY".equals(existing.getRuleCategory())) {
-            throw new ForbiddenException("监管规则不允许修改: " + rule.id());
-        }
         RuleDocument doc = toRuleDocument(rule);
         doc.setConfigVersion(baseVersion + 1);
         doc.setLastChangeRequestId(changeRequestId);
         doc.setEffectiveFrom(Instant.now());
         doc.setEffectiveBy(effectiveBy);
-        doc.setLocked(false);
         if (doc.getRuleCategory() == null) {
-            doc.setRuleCategory("BUSINESS");
+            doc.setRuleCategory(existing.getRuleCategory() != null ? existing.getRuleCategory() : "BUSINESS");
         }
         return toRule(ruleRepo.save(doc));
     }

@@ -45,8 +45,12 @@ public class DataInitializer {
                 seedBranches(branchRepo);
             }
             ensureExtraFieldSchemas(fieldSchemaRepo);
+            unlockLocalRegulationAsBusiness(ruleRepo);
+            ensureLocalRegulationInvolvedSemantics(fieldSchemaRepo, ruleRepo);
+            clearRegulatoryLockedFlag(ruleRepo);
             if (ruleSetRepo.count() > 0) {
                 ensureExtraBusinessRules(ruleRepo, ruleSetRepo);
+                ensureEmailDomainScoreRule(ruleRepo, ruleSetRepo);
                 return;
             }
 
@@ -79,7 +83,20 @@ public class DataInitializer {
                 seedScoreMappings(scoreMappingRepo, gradesByCode);
             }
             ensureExtraBusinessRules(ruleRepo, ruleSetRepo);
+            ensureEmailDomainScoreRule(ruleRepo, ruleSetRepo);
         };
+    }
+
+    /**
+     * 监管规则可在本系统编辑：清除历史 locked 标记（分类仍可为 REGULATORY）。
+     */
+    private void clearRegulatoryLockedFlag(RuleRepository ruleRepo) {
+        ruleRepo.findAll().stream()
+                .filter(RuleDocument::isLocked)
+                .forEach(r -> {
+                    r.setLocked(false);
+                    ruleRepo.save(r);
+                });
     }
 
     private void ensureExtraFieldSchemas(FieldSchemaRepository fieldSchemaRepo) {
@@ -89,8 +106,92 @@ public class DataInitializer {
                 List.of("EQ", "IN", "NE"));
         saveSchemaIfAbsent(fieldSchemaRepo, "email", "电子邮箱", "STRING",
                 List.of("EQ", "CONTAINS"));
+        saveSchemaIfAbsent(fieldSchemaRepo, "emailDomain", "邮箱域名", "STRING",
+                List.of("EQ", "IN"));
         saveSchemaIfAbsent(fieldSchemaRepo, "isRemoteAccountOpening", "是否异地开户", "BOOLEAN",
                 List.of("EQ"));
+    }
+
+    /**
+     * BR-005：地方监管字段取值「涉及 / 未涉及 / 其他」；仅「涉及」命中强制定级。
+     */
+    private void ensureLocalRegulationInvolvedSemantics(FieldSchemaRepository fieldSchemaRepo,
+                                                        RuleRepository ruleRepo) {
+        List<String> codes = List.of("涉及", "未涉及", "其他");
+        FieldSchemaDocument schema = fieldSchemaRepo.findById("LOCAL_REGULATION_CHECK")
+                .orElseGet(FieldSchemaDocument::new);
+        schema.setFieldKey("LOCAL_REGULATION_CHECK");
+        schema.setDisplayName("地方监管筛查");
+        schema.setDataType("ENUM");
+        schema.setOperators(List.of("EQ", "IN", "NE"));
+        schema.setEnumValues(codes);
+        schema.setEnumItems(codes.stream().map(code -> {
+            EnumItemDocument item = new EnumItemDocument();
+            item.setCode(code);
+            item.setLabelChinese(code);
+            item.setLabelEnglish(switch (code) {
+                case "涉及" -> "Involved";
+                case "未涉及" -> "Not Involved";
+                default -> "Other";
+            });
+            item.setEnabled(true);
+            return item;
+        }).toList());
+        schema.setValueSource("business");
+        fieldSchemaRepo.save(schema);
+
+        ruleRepo.findAll().stream()
+                .filter(r -> r.getId() != null && r.getId().endsWith("_LOCAL_REGULATION_CHECK"))
+                .forEach(r -> {
+                    r.setRuleType("BLACKLIST_RULE");
+                    r.setRuleCategory("BUSINESS");
+                    r.setLocked(false);
+                    r.setField("LOCAL_REGULATION_CHECK");
+                    Object currentValue = r.getCondition() != null ? r.getCondition().get("value") : null;
+                    boolean legacyValue = currentValue == null
+                            || "I".equals(currentValue)
+                            || "N".equals(currentValue)
+                            || "U".equals(currentValue)
+                            || "未知".equals(String.valueOf(currentValue));
+                    if (legacyValue) {
+                        r.setCondition(Map.of(
+                                "type", "COMPARE",
+                                "field", "LOCAL_REGULATION_CHECK",
+                                "operator", "EQ",
+                                "value", "涉及"));
+                    }
+                    Map<String, Object> action = r.getAction() != null
+                            ? new LinkedHashMap<>(r.getAction())
+                            : new LinkedHashMap<>();
+                    action.put("type", "FORCE_RISK_LEVEL");
+                    action.putIfAbsent("riskLevel", "R4_VERY_HIGH");
+                    action.put("stopFurtherEvaluation", true);
+                    action.remove("transferLimit");
+                    r.setAction(action);
+                    if (r.getDescription() == null || r.getDescription().isBlank()
+                            || r.getDescription().contains("可配置触发值")) {
+                        r.setDescription("地方监管：值为「涉及」时强制当前配置等级并短路；未涉及/其他则继续后续规则");
+                    }
+                    ruleRepo.save(r);
+                });
+    }
+
+    /**
+     * BR-005：地方监管专项（LOCAL_REGULATION_CHECK）按业务规则维护，不设单独监管编辑权限。
+     * 将历史种子的 REGULATORY/locked 纠正为 BUSINESS。
+     */
+    private void unlockLocalRegulationAsBusiness(RuleRepository ruleRepo) {
+        ruleRepo.findAll().stream()
+                .filter(r -> r.getId() != null && r.getId().endsWith("_LOCAL_REGULATION_CHECK"))
+                .filter(r -> r.isLocked() || "REGULATORY".equals(r.getRuleCategory()))
+                .forEach(r -> {
+                    r.setRuleCategory("BUSINESS");
+                    r.setLocked(false);
+                    if (r.getDescription() == null || r.getDescription().isBlank()) {
+                        r.setDescription("地方监管专项强制定级；可配置触发值与强制等级");
+                    }
+                    ruleRepo.save(r);
+                });
     }
 
     private void saveSchemaIfAbsent(FieldSchemaRepository repo, String key, String name,
@@ -190,30 +291,86 @@ public class DataInitializer {
         }
 
         if (!ruleRepo.existsById("rule_email_domain")) {
-            RuleDocument email = new RuleDocument();
-            email.setId("rule_email_domain");
-            email.setRuleSetId(ruleSetId);
-            email.setCustomerType("BASE");
-            email.setName("邮箱域名得分");
-            email.setRuleType("SCORE_RULE");
-            email.setPriority(260);
-            email.setEnabled(true);
-            email.setCondition(Map.of(
-                    "type", "COMPARE",
-                    "field", "email",
-                    "operator", "CONTAINS",
-                    "value", "gmail.com"));
-            email.setAction(Map.of("type", "ADD_SCORE", "score", 2));
-            email.setRuleCategory("BUSINESS");
-            email.setLocked(false);
-            email.setConfigVersion(1);
-            email.setDescription("邮箱包含 gmail.com 加分");
-            ruleRepo.save(email);
-            ids.add(email.getId());
+            ruleRepo.save(newEmailDomainScoreRule(ruleSetId));
+            ids.add("rule_email_domain");
         }
 
         base.setRuleIds(ids);
         ruleSetRepo.save(base);
+    }
+
+    /**
+     * BR-004：域名→得分表（gmail=1, 163/qq=2）；纠正旧的单条 CONTAINS 种子。
+     * 已是 ENUM_SCORE_RULE 且含域名表时不覆盖业务已改内容。
+     */
+    private void ensureEmailDomainScoreRule(RuleRepository ruleRepo, RuleSetRepository ruleSetRepo) {
+        Optional<RuleSetDocument> baseOpt = ruleSetRepo.findAll().stream()
+                .filter(rs -> "BASE".equals(rs.getCustomerType()) && "ACTIVE".equals(rs.getStatus()))
+                .findFirst();
+        if (baseOpt.isEmpty()) {
+            return;
+        }
+        RuleSetDocument base = baseOpt.get();
+        RuleDocument seed = newEmailDomainScoreRule(base.getId());
+
+        ruleRepo.findById("rule_email_domain").ifPresentOrElse(existing -> {
+            boolean legacy = !"ENUM_SCORE_RULE".equals(existing.getRuleType())
+                    || !"emailDomain".equals(existing.getField())
+                    || existing.getEnumScores() == null
+                    || existing.getEnumScores().isEmpty();
+            if (!legacy) {
+                return;
+            }
+            existing.setRuleType("ENUM_SCORE_RULE");
+            existing.setField("emailDomain");
+            existing.setName("邮箱域名得分");
+            existing.setEnumScores(seed.getEnumScores());
+            existing.setCondition(null);
+            existing.setAction(null);
+            existing.setDescription(seed.getDescription());
+            existing.setEnabled(true);
+            existing.setRuleCategory("BUSINESS");
+            existing.setLocked(false);
+            if (existing.getPriority() <= 0) {
+                existing.setPriority(260);
+            }
+            ruleRepo.save(existing);
+        }, () -> ruleRepo.save(seed));
+
+        List<String> ids = new ArrayList<>(base.getRuleIds() != null ? base.getRuleIds() : List.of());
+        if (!ids.contains("rule_email_domain")) {
+            ids.add("rule_email_domain");
+            base.setRuleIds(ids);
+            ruleSetRepo.save(base);
+        }
+    }
+
+    private RuleDocument newEmailDomainScoreRule(String ruleSetId) {
+        RuleDocument email = new RuleDocument();
+        email.setId("rule_email_domain");
+        email.setRuleSetId(ruleSetId);
+        email.setCustomerType("BASE");
+        email.setName("邮箱域名得分");
+        email.setRuleType("ENUM_SCORE_RULE");
+        email.setPriority(260);
+        email.setEnabled(true);
+        email.setField("emailDomain");
+        email.setEnumScores(List.of(
+                enumScore("gmail.com", 1),
+                enumScore("163.com", 2),
+                enumScore("qq.com", 2)));
+        email.setRuleCategory("BUSINESS");
+        email.setLocked(false);
+        email.setConfigVersion(1);
+        email.setDescription("按邮箱域名精确匹配得分；业务可增删域名行");
+        return email;
+    }
+
+    private Map<String, Object> enumScore(String value, int score) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("value", value);
+        m.put("score", score);
+        return m;
     }
 
     private List<ClassificationCategoryDocument> loadClassificationCategories() throws IOException {

@@ -262,11 +262,7 @@ public class ChangeRequestService {
     }
 
     private Rule loadEditableRule(String ruleId) {
-        Rule existing = strategyStore.getRule(ruleId);
-        if (existing.isRegulatory()) {
-            throw new ForbiddenException("监管规则不允许修改: " + ruleId);
-        }
-        return existing;
+        return strategyStore.getRule(ruleId);
     }
 
     private ChangeRequestDocument loadById(String id) {

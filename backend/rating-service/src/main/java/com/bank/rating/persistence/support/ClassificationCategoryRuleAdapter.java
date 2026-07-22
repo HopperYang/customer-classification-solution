@@ -73,11 +73,13 @@ public final class ClassificationCategoryRuleAdapter {
         rule.setDescription(category.getRatingInputFieldEnglish());
 
         if (LOCAL_REGULATION_CHECK.equals(fieldCode)) {
+            // BR-005：仅「涉及」强制定级并短路；「未涉及」「其他」不命中，继续下一条
             rule.setRuleType("BLACKLIST_RULE");
-            rule.setRuleCategory("REGULATORY");
-            rule.setLocked(true);
-            rule.setCondition(compare(fieldCode, "EQ", "I"));
-            rule.setAction(forceLevel("R4_VERY_HIGH", 5_000));
+            rule.setRuleCategory("BUSINESS");
+            rule.setLocked(false);
+            rule.setCondition(compare(fieldCode, "EQ", "涉及"));
+            rule.setAction(forceLevel("R4_VERY_HIGH"));
+            rule.setDescription("地方监管：值为「涉及」时强制当前配置等级并短路；未涉及/其他则继续后续规则");
             return rule;
         }
 
@@ -107,11 +109,10 @@ public final class ClassificationCategoryRuleAdapter {
         return entry;
     }
 
-    private static Map<String, Object> forceLevel(String riskLevel, long transferLimit) {
+    private static Map<String, Object> forceLevel(String riskLevel) {
         Map<String, Object> action = new LinkedHashMap<>();
         action.put("type", "FORCE_RISK_LEVEL");
         action.put("riskLevel", riskLevel);
-        action.put("transferLimit", transferLimit);
         action.put("stopFurtherEvaluation", true);
         return action;
     }

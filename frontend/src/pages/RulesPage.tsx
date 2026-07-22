@@ -51,7 +51,7 @@ export default function RulesPage() {
   }, [selectedId]);
 
   const selectedRule = rules.find((r) => r.id === selectedId);
-  const isLocked = selectedRule?.locked || selectedRule?.ruleCategory === 'REGULATORY';
+  const isRegulatory = selectedRule?.ruleCategory === 'REGULATORY';
 
   const filteredRules = rules.filter((r) => {
     if (filter === 'ALL') return true;
@@ -73,10 +73,7 @@ export default function RulesPage() {
   };
 
   const saveRule = async () => {
-    if (!selectedRule || isLocked) {
-      setMessage('监管规则不允许修改');
-      return;
-    }
+    if (!selectedRule) return;
     const valid = await runValidation(rules);
     if (!valid) {
       setMessage('请先修正校验错误后再保存');
@@ -94,7 +91,6 @@ export default function RulesPage() {
   };
 
   const updateSelected = (updated: Rule) => {
-    if (updated.locked || updated.ruleCategory === 'REGULATORY') return;
     const normalized = normalizeRule(updated);
     setRules((prev) => prev.map((r) => (r.id === normalized.id ? normalized : r)));
     setIssues(
@@ -120,7 +116,7 @@ export default function RulesPage() {
           <button type="button" className="btn-secondary" onClick={() => runValidation(rules)}>
             校验规则
           </button>
-          <button type="button" onClick={saveRule} disabled={!selectedRule || isLocked}>
+          <button type="button" onClick={saveRule} disabled={!selectedRule}>
             提交复核
           </button>
         </div>
@@ -149,14 +145,14 @@ export default function RulesPage() {
               key={rule.id}
               type="button"
               className={`rule-item ${rule.id === selectedId ? 'active' : ''} ${
-                rule.locked || rule.ruleCategory === 'REGULATORY' ? 'regulatory' : ''
+                rule.ruleCategory === 'REGULATORY' ? 'regulatory' : ''
               }`}
               onClick={() => setSelectedId(rule.id)}
             >
               <strong>{rule.name}</strong>
               <span className="rule-item-meta">
                 {ruleTypeLabels[rule.ruleType] ?? rule.ruleType}
-                {(rule.locked || rule.ruleCategory === 'REGULATORY') && ' · 只读'}
+                {rule.ruleCategory === 'REGULATORY' && ' · 监管'}
               </span>
             </button>
           ))}
@@ -165,9 +161,9 @@ export default function RulesPage() {
         <section className="rule-editor panel">
           {selectedRule ? (
             <>
-              {isLocked && (
+              {isRegulatory && (
                 <div className="regulatory-banner">
-                  此规则为监管规则，仅可查看，不可修改
+                  监管规则：可在本系统修改触发条件与强制等级，变更须经 Maker-Checker 批准后生效
                   {selectedRule.regulationRef && (
                     <div className="muted">监管依据：{selectedRule.regulationRef}</div>
                   )}
@@ -204,7 +200,6 @@ export default function RulesPage() {
                   <span className="field-label">规则名称</span>
                   <input
                     value={selectedRule.name}
-                    disabled={isLocked}
                     onChange={(e) => updateSelected({ ...selectedRule, name: e.target.value })}
                   />
                 </label>
@@ -212,7 +207,6 @@ export default function RulesPage() {
                   <input
                     type="checkbox"
                     checked={selectedRule.enabled}
-                    disabled={isLocked}
                     onChange={(e) =>
                       updateSelected({ ...selectedRule, enabled: e.target.checked })
                     }
@@ -225,8 +219,13 @@ export default function RulesPage() {
                 rule={selectedRule}
                 schemas={schemas}
                 readOnly={
-                  isLocked ||
-                  !['THRESHOLD_RULE', 'ENUM_SCORE_RULE', 'SCORE_RULE'].includes(selectedRule.ruleType)
+                  ![
+                    'THRESHOLD_RULE',
+                    'ENUM_SCORE_RULE',
+                    'SCORE_RULE',
+                    'BLACKLIST_RULE',
+                    'OVERRIDE_RULE',
+                  ].includes(selectedRule.ruleType)
                 }
                 onChange={updateSelected}
               />
