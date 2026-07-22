@@ -34,12 +34,10 @@ public class DataInitializer {
             CityRepository cityRepo,
             BranchRepository branchRepo) {
         return args -> {
-            if (cityRepo.count() == 0) {
-                try {
-                    seedCities(cityRepo);
-                } catch (IOException ex) {
-                    throw new IllegalStateException("无法加载 cities-seed.json", ex);
-                }
+            try {
+                ensureCities(cityRepo);
+            } catch (IOException ex) {
+                throw new IllegalStateException("无法加载 cities-seed.json", ex);
             }
             if (branchRepo.count() == 0) {
                 seedBranches(branchRepo);
@@ -207,12 +205,24 @@ public class DataInitializer {
         repo.save(doc);
     }
 
-    private void seedCities(CityRepository cityRepo) throws IOException {
+    /**
+     * H1：民政部地名库前四位城市种子。空库全量导入；已有库仅补缺失码（不覆盖手工改名）。
+     * 来源页：https://dmfw.mca.gov.cn/XzqhVersionPublish.html
+     */
+    private void ensureCities(CityRepository cityRepo) throws IOException {
         ObjectMapper mapper = new ObjectMapper();
-        List<CityDocument> cities = mapper.readValue(
+        List<CityDocument> seed = mapper.readValue(
                 new ClassPathResource("cities-seed.json").getInputStream(),
                 new TypeReference<>() {});
-        cityRepo.saveAll(cities);
+        if (cityRepo.count() == 0) {
+            cityRepo.saveAll(seed);
+            return;
+        }
+        for (CityDocument city : seed) {
+            if (!cityRepo.existsById(city.getCityCode())) {
+                cityRepo.save(city);
+            }
+        }
     }
 
     private void seedBranches(BranchRepository branchRepo) {

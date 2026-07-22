@@ -147,6 +147,19 @@ export default function MetadataPage() {
 
       {tab === 'cities' && (
         <div className="panel">
+          <p className="muted" style={{ marginTop: 0 }}>
+            权威来源：民政部国家地名信息库
+            <a
+              href="https://dmfw.mca.gov.cn/XzqhVersionPublish.html"
+              target="_blank"
+              rel="noreferrer"
+              style={{ marginLeft: 6 }}
+            >
+              行政区划代码发布页
+            </a>
+            。本表维护区划码<strong>前四位</strong>（≡ 身份证前四位）；种子可由{' '}
+            <code>scripts/fetch_mca_cities.py</code> 重新生成。
+          </p>
           <table>
             <thead>
               <tr>

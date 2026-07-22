@@ -60,7 +60,7 @@ flowchart TD
 
 | 集合 / 资源 | 主键 / 关键字段 | 说明 |
 |-------------|----------------|------|
-| `cities`（H1） | `cityCode`（4 位，≡ 身份证前四位） | 公开行政区划码取前四位去重；含 `cityName`，可选省 |
+| `cities`（H1） | `cityCode`（4 位，≡ 身份证前四位） | 民政部地名库 [发布页](https://dmfw.mca.gov.cn/XzqhVersionPublish.html)；脚本取前四位去重 |
 | `branches`（H2） | `mscode` | **已确认五字段**：`branchName`、`cityCode`（关联 H1）、`address`、`businessHours`（首期文本） |
 | `occupations` 或字段 enum（H3） | `code` | 职业列表；得分在规则 `enumScores` |
 | `score_mappings`（H4） | `(customerType, min, max)` | RETAIL / PRIVATE 两套区间 → `gradeCode` |
@@ -115,7 +115,7 @@ flowchart TD
 
 ### 步骤 3 — 城市 H1 + 异地开户 BR-006（2～3 天）
 
-- [x] `cities-seed.json` 前四位城市种子 + 导入  
+- [x] `cities-seed.json`：民政部地名库前四位城市种子 + 导入（`scripts/fetch_mca_cities.py`）
 - [x] `cities` API + 元数据 Tab 检索  
 - [x] `CustomerFactEnricher` 派生异地开户  
 - [x] 种子规则 `rule_remote_open`  
