@@ -16,16 +16,20 @@ public class RatingService {
     private final RuleResolver ruleResolver;
     private final RuleEngine ruleEngine;
     private final StrategyStore strategyStore;
+    private final CustomerFactEnricher factEnricher;
 
-    public RatingService(RuleResolver ruleResolver, RuleEngine ruleEngine, StrategyStore strategyStore) {
+    public RatingService(RuleResolver ruleResolver, RuleEngine ruleEngine, StrategyStore strategyStore,
+                         CustomerFactEnricher factEnricher) {
         this.ruleResolver = ruleResolver;
         this.ruleEngine = ruleEngine;
         this.strategyStore = strategyStore;
+        this.factEnricher = factEnricher;
     }
 
     public RatingResponse evaluate(RatingRequest request, boolean persist) {
         CustomerType type = CustomerType.fromString(request.customerType());
-        CustomerFacts facts = new CustomerFacts(request.customerId(), type, request.facts());
+        CustomerFacts facts = new CustomerFacts(
+                request.customerId(), type, factEnricher.enrich(request.facts()));
 
         EffectiveRuleSet ruleSet = ruleResolver.resolve(type);
         RatingResult result = ruleEngine.evaluate(facts, ruleSet);

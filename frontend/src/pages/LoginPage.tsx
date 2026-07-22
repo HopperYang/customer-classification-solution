@@ -16,7 +16,7 @@ export default function LoginPage() {
     try {
       const result = await api.login(username, password);
       setToken(result.token);
-      navigate('/rules/base');
+      navigate('/rules');
     } catch {
       setError('登录失败，请检查用户名和密码');
     } finally {
@@ -28,7 +28,7 @@ export default function LoginPage() {
     <div className="login-page">
       <form className="login-card" onSubmit={submit}>
         <h1>客户分类分级规则引擎</h1>
-        <p className="muted">演示账号: admin / admin123</p>
+        <p className="muted">演示账号: admin/admin123 · maker/maker123 · checker/checker123</p>
         <label>
           用户名
           <input value={username} onChange={(e) => setUsername(e.target.value)} />

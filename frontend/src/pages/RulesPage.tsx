@@ -1,18 +1,19 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
 import { api } from '../api/client';
 import RuleDetailPanel from '../components/rules/RuleDetailPanel';
 import RuleHistoryPanel from '../components/rules/RuleHistoryPanel';
 import ValidationSummary from '../components/ValidationSummary';
-import { customerTypeLabels, ruleCategoryLabels, ruleTypeLabels } from '../constants/labels';
-import type { CustomerType, FieldSchema, Rule, ValidationIssue } from '../types';
+import { ruleCategoryLabels, ruleTypeLabels } from '../constants/labels';
+import type { FieldSchema, Rule, ValidationIssue } from '../types';
 import { extractRuleFieldKeys, formatRuleKeyWithFields } from '../utils/ruleFields';
 import { normalizeRule } from '../utils/segment';
 import { validateRulesLocally } from '../validation/ruleValidation';
 
+/** BR-009：统一规则集（BASE），不再按零售/私行分轨编辑规则 */
+const UNIFIED_RULE_TYPE = 'BASE';
+
 export default function RulesPage() {
-  const { type = 'base' } = useParams();
-  const customerType = type.toUpperCase() as CustomerType;
+  const customerType = UNIFIED_RULE_TYPE;
   const [rules, setRules] = useState<Rule[]>([]);
   const [schemas, setSchemas] = useState<FieldSchema[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -83,7 +84,7 @@ export default function RulesPage() {
     }
     try {
       await api.updateRule(selectedRule.id, selectedRule);
-      setMessage('保存成功');
+      setMessage('已提交复核（待 Checker 批准后生效）');
       setHistoryRefreshKey((key) => key + 1);
       setEditorTab('history');
       await load();
@@ -111,13 +112,16 @@ export default function RulesPage() {
   return (
     <div className="rules-page">
       <div className="page-header">
-        <h2>{customerTypeLabels[customerType] ?? customerType} — 规则管理</h2>
+        <h2>评分规则（统一规则集）</h2>
+        <p className="muted" style={{ margin: 0 }}>
+          零售/私行共用本套规则；等级差异在试算时按客户类型查分→等级表（BR-009）
+        </p>
         <div className="actions">
           <button type="button" className="btn-secondary" onClick={() => runValidation(rules)}>
             校验规则
           </button>
           <button type="button" onClick={saveRule} disabled={!selectedRule || isLocked}>
-            保存修改
+            提交复核
           </button>
         </div>
       </div>

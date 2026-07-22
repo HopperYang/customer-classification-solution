@@ -9,6 +9,11 @@ import type {
   RuleRevisionDetail,
   RuleRevisionSummary,
   ValidationResult,
+  City,
+  Branch,
+  ScoreMapping,
+  ChangeRequest,
+  AppNotification,
 } from '../types';
 
 const TOKEN_KEY = 'rating_token';
@@ -57,12 +62,25 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 
 export const api = {
   login: (username: string, password: string) =>
-    request<{ token: string; username: string; role: string }>('/api/auth/login', {
+    request<{
+      token: string;
+      username: string;
+      userId: string;
+      role: string;
+      authorities: string[];
+    }>('/api/auth/login', {
       method: 'POST',
       body: JSON.stringify({ username, password }),
     }),
 
-  me: () => request<{ token: string; username: string; role: string }>('/api/auth/me'),
+  me: () =>
+    request<{
+      token: string;
+      username: string;
+      userId: string;
+      role: string;
+      authorities: string[];
+    }>('/api/auth/me'),
 
   fieldSchemas: () => request<FieldSchema[]>('/api/field-schemas'),
 
@@ -101,10 +119,65 @@ export const api = {
     }),
 
   updateRule: (id: string, rule: Rule) =>
-    request<Rule>(`/api/rules/${id}`, {
+    request<ChangeRequest>(`/api/rules/${id}`, {
       method: 'PUT',
       body: JSON.stringify(rule),
     }),
+
+  listCities: (q?: string) =>
+    request<City[]>(`/api/metadata/cities${q ? `?q=${encodeURIComponent(q)}` : ''}`),
+
+  listBranches: (q?: string) =>
+    request<Branch[]>(`/api/metadata/branches${q ? `?q=${encodeURIComponent(q)}` : ''}`),
+
+  saveBranch: (mscode: string, branch: Branch) =>
+    request<Branch>(`/api/metadata/branches/${encodeURIComponent(mscode)}`, {
+      method: 'PUT',
+      body: JSON.stringify(branch),
+    }),
+
+  getOccupations: () => request<FieldSchema>('/api/metadata/occupations'),
+
+  saveOccupations: (schema: FieldSchema) =>
+    request<FieldSchema>('/api/metadata/occupations', {
+      method: 'PUT',
+      body: JSON.stringify(schema),
+    }),
+
+  listScoreMappings: () => request<ScoreMapping[]>('/api/metadata/score-mappings'),
+
+  saveScoreMapping: (id: string, mapping: ScoreMapping) =>
+    request<ScoreMapping>(`/api/metadata/score-mappings/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      body: JSON.stringify(mapping),
+    }),
+
+  listMetadataRiskLevels: () => request<RiskLevelConfig[]>('/api/metadata/risk-levels'),
+
+  saveRiskLevel: (code: string, config: RiskLevelConfig) =>
+    request<RiskLevelConfig>(`/api/metadata/risk-levels/${encodeURIComponent(code)}`, {
+      method: 'PUT',
+      body: JSON.stringify(config),
+    }),
+
+  listPendingChangeRequests: () => request<ChangeRequest[]>('/api/change-requests/pending'),
+
+  approveChangeRequest: (id: string, comment?: string) =>
+    request<ChangeRequest>(`/api/change-requests/${encodeURIComponent(id)}/approve`, {
+      method: 'POST',
+      body: JSON.stringify({ comment: comment ?? '' }),
+    }),
+
+  rejectChangeRequest: (id: string, comment: string) =>
+    request<ChangeRequest>(`/api/change-requests/${encodeURIComponent(id)}/reject`, {
+      method: 'POST',
+      body: JSON.stringify({ comment }),
+    }),
+
+  listNotifications: () => request<AppNotification[]>('/api/notifications'),
+
+  markNotificationRead: (id: string) =>
+    request<void>(`/api/notifications/${encodeURIComponent(id)}/read`, { method: 'POST' }),
 
   getRuleRevisions: (ruleId: string) =>
     request<RuleRevisionSummary[]>(`/api/rules/${ruleId}/revisions`),

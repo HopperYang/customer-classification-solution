@@ -1,5 +1,7 @@
 package com.bank.rating.persistence;
 
+import com.bank.rating.api.ConflictException;
+import com.bank.rating.api.ForbiddenException;
 import com.bank.rating.domain.*;
 import com.bank.rating.persistence.model.*;
 import com.bank.rating.persistence.repository.*;
@@ -85,6 +87,38 @@ public class StrategyStore {
             throw new IllegalStateException("监管规则不允许修改: " + rule.id());
         }
         RuleDocument doc = toRuleDocument(rule);
+        doc.setConfigVersion(existing.getConfigVersion() <= 0 ? 1 : existing.getConfigVersion());
+        doc.setLastChangeRequestId(existing.getLastChangeRequestId());
+        doc.setEffectiveFrom(existing.getEffectiveFrom());
+        doc.setEffectiveBy(existing.getEffectiveBy());
+        doc.setLocked(false);
+        if (doc.getRuleCategory() == null) {
+            doc.setRuleCategory("BUSINESS");
+        }
+        return toRule(ruleRepo.save(doc));
+    }
+
+    public int getRuleConfigVersion(String ruleId) {
+        return ruleRepo.findById(ruleId)
+                .map(doc -> doc.getConfigVersion() <= 0 ? 1 : doc.getConfigVersion())
+                .orElseThrow(() -> new IllegalArgumentException("规则不存在: " + ruleId));
+    }
+
+    public Rule applyApprovedRuleChange(Rule rule, int baseVersion, String changeRequestId, String effectiveBy) {
+        RuleDocument existing = ruleRepo.findById(rule.id())
+                .orElseThrow(() -> new IllegalArgumentException("规则不存在: " + rule.id()));
+        int currentVersion = existing.getConfigVersion() <= 0 ? 1 : existing.getConfigVersion();
+        if (currentVersion != baseVersion) {
+            throw new ConflictException("目标已被其他变更生效，请基于最新版本重新发起");
+        }
+        if (existing.isLocked() || "REGULATORY".equals(existing.getRuleCategory())) {
+            throw new ForbiddenException("监管规则不允许修改: " + rule.id());
+        }
+        RuleDocument doc = toRuleDocument(rule);
+        doc.setConfigVersion(baseVersion + 1);
+        doc.setLastChangeRequestId(changeRequestId);
+        doc.setEffectiveFrom(Instant.now());
+        doc.setEffectiveBy(effectiveBy);
         doc.setLocked(false);
         if (doc.getRuleCategory() == null) {
             doc.setRuleCategory("BUSINESS");
@@ -97,6 +131,52 @@ public class StrategyStore {
                 .findFirstByCustomerTypeAndStatusOrderByIdDesc(type.name(), "ACTIVE")
                 .orElseThrow(() -> new IllegalArgumentException("Score mapping not found for " + type));
         return toScoreMapping(doc);
+    }
+
+    public List<ScoreMapping> listScoreMappings() {
+        return scoreMappingRepo.findAll().stream()
+                .filter(doc -> "ACTIVE".equals(doc.getStatus()))
+                .map(this::toScoreMapping)
+                .toList();
+    }
+
+    public ScoreMapping saveScoreMapping(ScoreMapping mapping) {
+        ScoreMappingDocument doc = scoreMappingRepo.findById(mapping.id())
+                .orElseGet(ScoreMappingDocument::new);
+        doc.setId(mapping.id());
+        doc.setCustomerType(mapping.customerType().name());
+        doc.setStatus("ACTIVE");
+        doc.setDefaultRiskLevel(mapping.defaultRiskLevel());
+        doc.setMappings(mapping.mappings().stream().map(e -> {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("minScore", e.minScore());
+            m.put("maxScore", e.maxScore());
+            m.put("riskLevel", e.riskLevel());
+            m.put("transferLimit", e.transferLimit());
+            return m;
+        }).toList());
+        return toScoreMapping(scoreMappingRepo.save(doc));
+    }
+
+    public RiskLevelConfig saveRiskLevelConfig(RiskLevelConfig config) {
+        RiskLevelConfigDocument doc = riskLevelConfigRepo.findById(config.riskLevel())
+                .orElseGet(RiskLevelConfigDocument::new);
+        if (doc.isRegulatoryLocked() && config.regulatoryLocked()) {
+            // allow updating display/limits only if not trying to unlock? keep locked flag
+        }
+        if (doc.getRiskLevel() != null && doc.isRegulatoryLocked()) {
+            throw new IllegalStateException("监管锁定等级不可修改: " + config.riskLevel());
+        }
+        doc.setRiskLevel(config.riskLevel());
+        doc.setDisplayName(config.displayName());
+        doc.setDisplayNameEnglish(config.displayNameEnglish());
+        doc.setDescription(config.description());
+        doc.setDailyNonCounterLimit(config.dailyNonCounterLimit());
+        doc.setSingleTransactionLimit(config.singleTransactionLimit());
+        doc.setDailyTransferLimit(config.dailyTransferLimit());
+        doc.setSortOrder(config.sortOrder());
+        doc.setRegulatoryLocked(config.regulatoryLocked());
+        return toRiskLevelConfig(riskLevelConfigRepo.save(doc));
     }
 
     public String saveRatingRecord(Map<String, Object> record, String requestId) {
@@ -167,6 +247,9 @@ public class StrategyStore {
         doc.setSnapshotBefore(castMap(body.get("snapshotBefore")));
         doc.setSnapshotAfter(castMap(body.get("snapshotAfter")));
         doc.setChanges(castList(body.get("changes")));
+        if (body.get("changeRequestId") instanceof String changeRequestId) {
+            doc.setChangeRequestId(changeRequestId);
+        }
         if (doc.getSnapshotBefore().isEmpty()) {
             doc.setSnapshotBefore(ruleToSnapshot(toRule(rule)));
         }
@@ -420,6 +503,7 @@ public class StrategyStore {
         map.put("snapshotBefore", doc.getSnapshotBefore());
         map.put("snapshotAfter", doc.getSnapshotAfter());
         map.put("changes", doc.getChanges());
+        map.put("changeRequestId", doc.getChangeRequestId());
         return map;
     }
 

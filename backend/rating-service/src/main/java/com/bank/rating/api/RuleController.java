@@ -1,14 +1,19 @@
 package com.bank.rating.api;
 
+import com.bank.rating.api.dto.ChangeRequestDto;
 import com.bank.rating.api.dto.ValidateRulesRequest;
 import com.bank.rating.api.dto.ValidationResultDto;
 import com.bank.rating.api.dto.RuleRevisionCompareDto;
 import com.bank.rating.api.dto.RuleRevisionDetailDto;
 import com.bank.rating.api.dto.RuleRevisionSummaryDto;
 import com.bank.rating.domain.*;
+import com.bank.rating.security.RatingAuthorities;
+import com.bank.rating.service.ChangeRequestService;
 import com.bank.rating.service.RuleManagementService;
 import com.bank.rating.service.RuleValidationService;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -20,11 +25,14 @@ public class RuleController {
 
     private final RuleManagementService ruleManagementService;
     private final RuleValidationService ruleValidationService;
+    private final ChangeRequestService changeRequestService;
 
     public RuleController(RuleManagementService ruleManagementService,
-                          RuleValidationService ruleValidationService) {
+                          RuleValidationService ruleValidationService,
+                          ChangeRequestService changeRequestService) {
         this.ruleManagementService = ruleManagementService;
         this.ruleValidationService = ruleValidationService;
+        this.changeRequestService = changeRequestService;
     }
 
     @GetMapping("/field-schemas")
@@ -49,7 +57,8 @@ public class RuleController {
     }
 
     @PutMapping("/rules/{id}")
-    public Rule updateRule(@PathVariable String id, @RequestBody Rule rule) {
+    @PreAuthorize("hasAuthority('" + RatingAuthorities.MAKER + "')")
+    public ResponseEntity<ChangeRequestDto> updateRule(@PathVariable String id, @RequestBody Rule rule) {
         Rule updated = new Rule(
                 id,
                 rule.ruleSetId(),
@@ -69,7 +78,8 @@ public class RuleController {
                 rule.locked(),
                 rule.description(),
                 rule.regulationRef());
-        return ruleManagementService.saveRule(updated);
+        ChangeRequestDto changeRequest = changeRequestService.createAndSubmitRuleUpdate(id, updated);
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body(changeRequest);
     }
 
     @PostMapping("/rules")

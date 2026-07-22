@@ -3,6 +3,7 @@ package com.bank.rating.persistence.model;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
@@ -31,6 +32,11 @@ public class RuleDocument {
     private String description;
     /** 监管依据，如 反洗钱法第XX条 */
     private String regulationRef;
+    /** 每次批准 apply +1 */
+    private int configVersion = 1;
+    private String lastChangeRequestId;
+    private Instant effectiveFrom;
+    private String effectiveBy;
 
     public String getId() {
         return id;
@@ -174,5 +180,37 @@ public class RuleDocument {
 
     public void setRegulationRef(String regulationRef) {
         this.regulationRef = regulationRef;
+    }
+
+    public int getConfigVersion() {
+        return configVersion;
+    }
+
+    public void setConfigVersion(int configVersion) {
+        this.configVersion = configVersion;
+    }
+
+    public String getLastChangeRequestId() {
+        return lastChangeRequestId;
+    }
+
+    public void setLastChangeRequestId(String lastChangeRequestId) {
+        this.lastChangeRequestId = lastChangeRequestId;
+    }
+
+    public Instant getEffectiveFrom() {
+        return effectiveFrom;
+    }
+
+    public void setEffectiveFrom(Instant effectiveFrom) {
+        this.effectiveFrom = effectiveFrom;
+    }
+
+    public String getEffectiveBy() {
+        return effectiveBy;
+    }
+
+    public void setEffectiveBy(String effectiveBy) {
+        this.effectiveBy = effectiveBy;
     }
 }

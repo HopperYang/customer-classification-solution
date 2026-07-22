@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { api } from '../api/client';
 import CustomerFactsForm from '../components/forms/CustomerFactsForm';
 import RatingResultPanel from '../components/rating/RatingResultPanel';
-import { customerTypeLabels } from '../constants/labels';
+import { customerTypeLabels, ratingCustomerTypes } from '../constants/labels';
 import type { FieldSchema, RatingResponse, RiskLevelConfig, Rule } from '../types';
 
 const defaultFacts: Record<string, unknown> = {
@@ -12,6 +12,9 @@ const defaultFacts: Record<string, unknown> = {
   jobTitle: 'GENERAL_MANAGER',
   companySize: 'LARGE',
   regionCode: 'SH',
+  idCardNumber: '310101199001011234',
+  accountOpenCity: '3101',
+  email: 'user@gmail.com',
   accountAgeYears: 5,
   kycLevel: 'ENHANCED',
   isRegulatoryBlacklist: false,
@@ -148,9 +151,9 @@ export default function PreviewPage() {
           <label>
             客户类型
             <select value={customerType} onChange={(e) => setCustomerType(e.target.value)}>
-              {Object.entries(customerTypeLabels).map(([k, v]) => (
+              {ratingCustomerTypes.map((k) => (
                 <option key={k} value={k}>
-                  {v}
+                  {customerTypeLabels[k]}
                 </option>
               ))}
             </select>

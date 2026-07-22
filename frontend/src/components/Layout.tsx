@@ -18,11 +18,10 @@ export default function Layout({ children }: LayoutProps) {
       <header className="app-header">
         <div className="brand">客户分类分级规则引擎</div>
         <nav className="nav">
-          <Link to="/rules/base">基础规则</Link>
-          <Link to="/rules/retail">零售客户</Link>
-          <Link to="/rules/private">私行客户</Link>
+          <Link to="/rules">评分规则</Link>
+          <Link to="/metadata">元数据中心</Link>
+          <Link to="/pending">待审批</Link>
           <Link to="/preview">客户试算</Link>
-          <Link to="/risk-levels">额度对照表</Link>
           <Link to="/admin/field-schemas">字段管理</Link>
         </nav>
         <button type="button" className="btn-secondary" onClick={logout}>

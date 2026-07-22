@@ -21,6 +21,7 @@ public class RuleRevisionDocument {
     private Map<String, Object> snapshotBefore;
     private Map<String, Object> snapshotAfter;
     private List<Map<String, Object>> changes;
+    private String changeRequestId;
 
     public String getId() {
         return id;
@@ -100,5 +101,13 @@ public class RuleRevisionDocument {
 
     public void setChanges(List<Map<String, Object>> changes) {
         this.changes = changes;
+    }
+
+    public String getChangeRequestId() {
+        return changeRequestId;
+    }
+
+    public void setChangeRequestId(String changeRequestId) {
+        this.changeRequestId = changeRequestId;
     }
 }

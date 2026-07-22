@@ -1,10 +1,13 @@
 /** 业务人员可读的中文标签映射 */
 
 export const customerTypeLabels: Record<string, string> = {
-  BASE: '基础规则',
+  BASE: '统一规则',
   RETAIL: '零售银行',
   PRIVATE: '私人银行',
 };
+
+/** 试算/评级可选客户类型（BR-009：规则统一，仅映射分轨） */
+export const ratingCustomerTypes = ['RETAIL', 'PRIVATE'] as const;
 
 export const ruleTypeLabels: Record<string, string> = {
   THRESHOLD_RULE: '分段评分',
@@ -74,9 +77,10 @@ export const enumValueLabels: Record<string, Record<string, string>> = {
 };
 
 export const fieldGroups: { title: string; fields: string[] }[] = [
-  { title: '基本信息', fields: ['gender', 'age'] },
+  { title: '基本信息', fields: ['gender', 'age', 'idCardNumber', 'email'] },
+  { title: '开户与地域', fields: ['accountOpenCity', 'regionCode'] },
   { title: '职业与收入', fields: ['jobTitle', 'companySize', 'industryCode', 'annualIncome', 'isSalaryAccount'] },
-  { title: '账户与合规', fields: ['accountAgeYears', 'kycLevel', 'kycExpiredDays', 'regionCode', 'nationalityRisk'] },
+  { title: '账户与合规', fields: ['accountAgeYears', 'kycLevel', 'kycExpiredDays', 'nationalityRisk'] },
   { title: '征信与交易', fields: ['creditOverdueCount', 'monthlyNonCounterTxCount', 'hasAbnormalTransaction'] },
   { title: '监管标识', fields: ['isRegulatoryBlacklist', 'isSanctionList', 'isJudicialFreeze', 'isPep', 'isSeriousViolation', 'blacklistRegions'] },
   { title: '私人银行', fields: ['privateAum'] },
