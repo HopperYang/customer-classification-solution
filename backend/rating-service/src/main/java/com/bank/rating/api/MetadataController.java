@@ -1,8 +1,11 @@
 package com.bank.rating.api;
 
+import com.bank.rating.api.dto.ChangeRequestDto;
 import com.bank.rating.domain.*;
 import com.bank.rating.service.MetadataService;
+import com.bank.rating.service.SpecialCityConfigService;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -12,9 +15,12 @@ import java.util.List;
 public class MetadataController {
 
     private final MetadataService metadataService;
+    private final SpecialCityConfigService specialCityConfigService;
 
-    public MetadataController(MetadataService metadataService) {
+    public MetadataController(MetadataService metadataService,
+                              SpecialCityConfigService specialCityConfigService) {
         this.metadataService = metadataService;
+        this.specialCityConfigService = specialCityConfigService;
     }
 
     @GetMapping("/cities")
@@ -89,5 +95,18 @@ public class MetadataController {
                 config.dailyTransferLimit(),
                 config.sortOrder(),
                 config.regulatoryLocked()));
+    }
+
+    /** BR-005：特殊开户城市强制定级（当前生效配置，读自规则）。 */
+    @GetMapping("/special-cities")
+    public SpecialCityForceConfig specialCities() {
+        return specialCityConfigService.get();
+    }
+
+    /** 提交名单/强制等级变更，进入 Maker-Checker（202）。 */
+    @PutMapping("/special-cities")
+    public ResponseEntity<ChangeRequestDto> saveSpecialCities(@RequestBody SpecialCityForceConfig config) {
+        ChangeRequestDto changeRequest = specialCityConfigService.submitUpdate(config);
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body(changeRequest);
     }
 }

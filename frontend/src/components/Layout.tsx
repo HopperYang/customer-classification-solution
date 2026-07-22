@@ -1,5 +1,7 @@
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { clearToken } from '../api/client';
+import { api, clearToken } from '../api/client';
+import type { AppNotification } from '../types';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -7,10 +9,43 @@ interface LayoutProps {
 
 export default function Layout({ children }: LayoutProps) {
   const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
+
+  const loadNotifications = useCallback(async () => {
+    try {
+      setNotifications(await api.listNotifications());
+    } catch {
+      /* 未登录或无权限时忽略 */
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadNotifications();
+    const timer = window.setInterval(() => void loadNotifications(), 30_000);
+    return () => window.clearInterval(timer);
+  }, [loadNotifications]);
+
+  const unread = notifications.filter((n) => !n.read).length;
 
   const logout = () => {
     clearToken();
     navigate('/login');
+  };
+
+  const onOpenNotification = async (n: AppNotification) => {
+    if (!n.read) {
+      try {
+        await api.markNotificationRead(n.id);
+        setNotifications((prev) =>
+          prev.map((x) => (x.id === n.id ? { ...x, read: true } : x)),
+        );
+      } catch {
+        /* ignore */
+      }
+    }
+    setOpen(false);
+    navigate('/pending');
   };
 
   return (
@@ -24,6 +59,50 @@ export default function Layout({ children }: LayoutProps) {
           <Link to="/preview">客户试算</Link>
           <Link to="/admin/field-schemas">字段管理</Link>
         </nav>
+        <div className="notify-wrap">
+          <button
+            type="button"
+            className="notify-bell"
+            aria-label="通知"
+            onClick={() => setOpen((v) => !v)}
+          >
+            通知
+            {unread > 0 && <span className="notify-badge">{unread > 99 ? '99+' : unread}</span>}
+          </button>
+          {open && (
+            <div className="notify-dropdown">
+              <div className="notify-dropdown-head">
+                <strong>站内通知</strong>
+                <button type="button" className="btn-link" onClick={() => void loadNotifications()}>
+                  刷新
+                </button>
+              </div>
+              {notifications.length === 0 ? (
+                <p className="muted notify-empty">暂无通知</p>
+              ) : (
+                <ul className="notify-list">
+                  {notifications.slice(0, 12).map((n) => (
+                    <li key={n.id}>
+                      <button
+                        type="button"
+                        className={`notify-item ${n.read ? '' : 'unread'}`}
+                        onClick={() => void onOpenNotification(n)}
+                      >
+                        <span>{n.title}</span>
+                        {n.createdAt && (
+                          <small>{new Date(n.createdAt).toLocaleString()}</small>
+                        )}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <Link className="notify-footer" to="/pending" onClick={() => setOpen(false)}>
+                查看待审批 →
+              </Link>
+            </div>
+          )}
+        </div>
         <button type="button" className="btn-secondary" onClick={logout}>
           退出
         </button>

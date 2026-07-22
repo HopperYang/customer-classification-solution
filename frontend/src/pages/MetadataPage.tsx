@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api/client';
-import type { Branch, City, FieldSchema, RiskLevelConfig, ScoreMapping } from '../types';
+import type { Branch, City, FieldSchema, RiskLevelConfig, ScoreMapping, SpecialCityForceConfig } from '../types';
 import { formatMoney } from '../constants/labels';
 
-type Tab = 'cities' | 'branches' | 'occupations' | 'scoreMap' | 'riskLevels';
+type Tab = 'cities' | 'branches' | 'occupations' | 'scoreMap' | 'riskLevels' | 'specialCities';
 
 const tabs: { id: Tab; label: string }[] = [
   { id: 'cities', label: '城市编码' },
@@ -11,6 +11,7 @@ const tabs: { id: Tab; label: string }[] = [
   { id: 'occupations', label: '职业列表' },
   { id: 'scoreMap', label: '分→等级' },
   { id: 'riskLevels', label: '等级→额度' },
+  { id: 'specialCities', label: '特殊城市强制' },
 ];
 
 export default function MetadataPage() {
@@ -23,6 +24,9 @@ export default function MetadataPage() {
   const [scoreMaps, setScoreMaps] = useState<ScoreMapping[]>([]);
   const [riskLevels, setRiskLevels] = useState<RiskLevelConfig[]>([]);
   const [scoreType, setScoreType] = useState<'RETAIL' | 'PRIVATE'>('RETAIL');
+  const [specialCities, setSpecialCities] = useState<SpecialCityForceConfig | null>(null);
+  const [cityDraft, setCityDraft] = useState('');
+  const [newCityCode, setNewCityCode] = useState('');
 
   const load = useCallback(async () => {
     setMessage('');
@@ -32,6 +36,11 @@ export default function MetadataPage() {
       if (tab === 'occupations') setOccupation(await api.getOccupations());
       if (tab === 'scoreMap') setScoreMaps(await api.listScoreMappings());
       if (tab === 'riskLevels') setRiskLevels(await api.listMetadataRiskLevels());
+      if (tab === 'specialCities') {
+        const cfg = await api.getSpecialCities();
+        setSpecialCities(cfg);
+        setCityDraft(cfg.cityCodes.join('\n'));
+      }
     } catch (err) {
       setMessage(err instanceof Error ? err.message : '加载失败');
     }
@@ -79,13 +88,34 @@ export default function MetadataPage() {
     setMessage('等级额度已保存');
   };
 
+  const parseCityCodes = (text: string) =>
+    text
+      .split(/[\s,，;；]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+  const submitSpecialCities = async () => {
+    if (!specialCities) return;
+    try {
+      const codes = parseCityCodes(cityDraft);
+      const cr = await api.saveSpecialCities({
+        ...specialCities,
+        cityCodes: codes,
+      });
+      setMessage(`已提交复核：${cr.title ?? cr.id}（批准前不生效）`);
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : '提交失败');
+    }
+  };
+
   return (
     <div className="metadata-page">
       <div className="page-header">
         <h2>元数据中心</h2>
       </div>
       <p className="muted page-intro">
-        维护城市码表（身份证前四位）、支行、职业、默认分→等级（按零售/私行）、等级→转账额度。
+        维护城市码表（身份证前四位）、支行、职业、默认分→等级（按零售/私行）、等级→转账额度、特殊城市强制定级。
+        城市/支行/职业等写路径当前直接生效；特殊城市名单变更走 Maker-Checker。
       </p>
       <div className="filter-tabs">
         {tabs.map((t) => (
@@ -288,6 +318,76 @@ export default function MetadataPage() {
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {tab === 'specialCities' && specialCities && (
+        <div className="panel" style={{ maxWidth: 560 }}>
+          <p className="muted">
+            开户城市（前四位）落在名单内时，强制指定风险等级并短路后续计分（BR-005）。修改需 Checker 批准后生效。
+          </p>
+          <label className="field-label">强制等级</label>
+          <select
+            value={specialCities.riskLevel}
+            onChange={(e) => setSpecialCities({ ...specialCities, riskLevel: e.target.value })}
+          >
+            {['R1_LOW', 'R2_MEDIUM', 'R3_HIGH', 'R4_VERY_HIGH', 'R5_PROHIBITED'].map((code) => (
+              <option key={code} value={code}>
+                {code}
+              </option>
+            ))}
+          </select>
+          <label className="field-label" style={{ marginTop: 12 }}>
+            启用
+          </label>
+          <input
+            type="checkbox"
+            checked={specialCities.enabled}
+            onChange={(e) => setSpecialCities({ ...specialCities, enabled: e.target.checked })}
+          />
+          <label className="field-label" style={{ marginTop: 12, display: 'block' }}>
+            短路后续规则
+          </label>
+          <input
+            type="checkbox"
+            checked={specialCities.stopFurtherEvaluation}
+            onChange={(e) =>
+              setSpecialCities({ ...specialCities, stopFurtherEvaluation: e.target.checked })
+            }
+          />
+          <label className="field-label" style={{ marginTop: 12, display: 'block' }}>
+            城市码名单（每行一个，或逗号分隔）
+          </label>
+          <textarea
+            rows={8}
+            value={cityDraft}
+            onChange={(e) => setCityDraft(e.target.value)}
+            placeholder={'6501\n5401'}
+          />
+          <div className="actions" style={{ marginTop: 8 }}>
+            <input
+              placeholder="快速添加城市码"
+              value={newCityCode}
+              onChange={(e) => setNewCityCode(e.target.value)}
+              style={{ maxWidth: 160 }}
+            />
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => {
+                const code = newCityCode.trim();
+                if (!code) return;
+                const next = [...parseCityCodes(cityDraft), code];
+                setCityDraft([...new Set(next)].join('\n'));
+                setNewCityCode('');
+              }}
+            >
+              添加
+            </button>
+            <button type="button" onClick={() => void submitSpecialCities()}>
+              提交复核
+            </button>
+          </div>
         </div>
       )}
     </div>

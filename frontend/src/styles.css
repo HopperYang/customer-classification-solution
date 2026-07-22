@@ -600,3 +600,104 @@ td {
     grid-template-columns: 1fr;
   }
 }
+
+.notify-wrap {
+  position: relative;
+}
+
+.notify-bell {
+  position: relative;
+  background: #374151;
+  padding-right: 1.25rem;
+}
+
+.notify-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 1.1rem;
+  height: 1.1rem;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #fff;
+  font-size: 0.7rem;
+  line-height: 1.1rem;
+  text-align: center;
+}
+
+.notify-dropdown {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  width: 320px;
+  max-height: 420px;
+  overflow: auto;
+  background: #fff;
+  color: #111827;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  z-index: 40;
+}
+
+.notify-dropdown-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.btn-link {
+  background: transparent;
+  color: #2563eb;
+  padding: 0;
+}
+
+.notify-empty {
+  padding: 1rem;
+  margin: 0;
+}
+
+.notify-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.notify-item {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  color: inherit;
+  border-radius: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid #f3f4f6;
+}
+
+.notify-item.unread {
+  background: #eff6ff;
+  font-weight: 600;
+}
+
+.notify-item small {
+  color: #6b7280;
+  font-weight: 400;
+}
+
+.notify-footer {
+  display: block;
+  padding: 0.75rem 1rem;
+  color: #2563eb;
+  border-top: 1px solid #e5e7eb;
+}
+
+.field-label {
+  display: block;
+  font-size: 0.85rem;
+  color: #4b5563;
+  margin-bottom: 0.35rem;
+}

@@ -19,7 +19,7 @@
 
 - **可配置**：分段阈值、枚举映射、组合条件、等级映射均可配置，无需改代码。
 - **动态计算**：运行时加载规则，对客户事实（Facts）逐条求值并累加/短路。
-- **分层继承**：基础规则（BASE）之上，零售（RETAIL）与私行（PRIVATE）可覆盖、禁用或追加规则。
+- **分层继承**：~~基础规则（BASE）之上，零售（RETAIL）与私行（PRIVATE）可覆盖、禁用或追加规则。~~ **已废弃（BR-009）**：现行模型为**单一 BASE 规则集**；零售/私行差异仅体现在 `score_mappings`（同分可不同级），见 [IMPLEMENTATION_PLAN.md](./IMPLEMENTATION_PLAN.md)。
 - **可审计**：评级结果及每条规则命中明细持久化，支持合规追溯。
 - **安全发布**：前端多层校验 + 后端复核，避免无效规则进入生产。
 
@@ -97,6 +97,8 @@ rating-infrastructure/   CepClient、缓存、Security
 ## 3. 领域模型
 
 ### 3.1 客户类型与规则继承
+
+> **状态（2026-07）**：本节描述的分层继承模型**已废弃**。现行实现：`RuleResolver` 只加载 BASE 业务规则；`customerType` 仅用于选择 score→grade 映射。历史继承字段（`inheritanceMode` / `baseRuleId`）保留兼容，新配置勿再使用 RETAIL/PRIVATE 分轨规则。
 
 ```
                     ┌─────────────────┐

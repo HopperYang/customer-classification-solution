@@ -14,6 +14,7 @@ import type {
   ScoreMapping,
   ChangeRequest,
   AppNotification,
+  SpecialCityForceConfig,
 } from '../types';
 
 const TOKEN_KEY = 'rating_token';
@@ -156,6 +157,14 @@ export const api = {
 
   saveRiskLevel: (code: string, config: RiskLevelConfig) =>
     request<RiskLevelConfig>(`/api/metadata/risk-levels/${encodeURIComponent(code)}`, {
+      method: 'PUT',
+      body: JSON.stringify(config),
+    }),
+
+  getSpecialCities: () => request<SpecialCityForceConfig>('/api/metadata/special-cities'),
+
+  saveSpecialCities: (config: SpecialCityForceConfig) =>
+    request<ChangeRequest>('/api/metadata/special-cities', {
       method: 'PUT',
       body: JSON.stringify(config),
     }),

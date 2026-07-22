@@ -4,6 +4,8 @@
 
 > 重置种子数据：`docker compose -f docker-compose.demo.yml down -v` 后重新启动 MongoDB 与 CEP 服务。
 
+> **BR-009**：零售与私行**共用同一套评分规则**；差异只在「分→等级」映射。样例客户「同分不同级」应靠不同 `customerType` 的 score mapping 解释，而不是私行额外加分规则。
+
 ---
 
 ## 1. 风险等级与非柜面转账额度上限表
@@ -101,24 +103,15 @@ API：`GET /api/risk-level-configs`（经 rating-service 代理 CEP）
 | `rule_income_job_mismatch` | 组合 | 学生/自由职业且年收入 > 50 万 → -10 |
 | `rule_monthly_tx` | 分段 | 月非柜面交易 5–30 笔 +6，100 笔以上 -4 |
 
-### 4.2 RETAIL 零售覆盖/追加
+### 4.2 / 4.3 客户类型分轨规则（已废弃）
 
-| 规则 ID | 继承 | 说明 |
-|---------|------|------|
-| `rule_age_retail_override` | OVERRIDE | 覆盖年龄分段，年轻客群分值上浮 |
-| `rule_age_job_retail` | APPEND | 25-55 岁管理层 +15 |
-| `rule_young_manager_retail` | APPEND | 35 岁以下管理层 +5 |
-
-### 4.3 PRIVATE 私行追加
-
-| 规则 ID | 继承 | 说明 |
-|---------|------|------|
-| `rule_private_aum` | APPEND | 管理资产(AUM) 分层加分 |
-| `rule_private_kyc` | APPEND | 增强 KYC 额外 +8 |
+> **BR-009**：不再维护 RETAIL OVERRIDE/APPEND 或 PRIVATE APPEND 规则。历史文档中的 `rule_age_retail_override`、`rule_private_aum` 等仅作参考，Demo 不加载。
 
 ---
 
 ## 5. 得分 → 风险等级映射
+
+> 区间以种子 `DataInitializer` / 元数据页为准；以下为典型示例。**同分段零售/私行可映射不同等级**（BR-009）。
 
 ### RETAIL 零售
 

@@ -195,3 +195,14 @@ export interface AppNotification {
   createdAt?: string;
   read?: boolean;
 }
+
+/** BR-005 特殊开户城市强制定级 */
+export interface SpecialCityForceConfig {
+  ruleId: string;
+  cityCodes: string[];
+  riskLevel: string;
+  enabled: boolean;
+  stopFurtherEvaluation: boolean;
+  name?: string;
+  description?: string;
+}
