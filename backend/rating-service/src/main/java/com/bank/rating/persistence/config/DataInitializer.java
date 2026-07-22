@@ -43,6 +43,7 @@ public class DataInitializer {
                 seedBranches(branchRepo);
             }
             ensureExtraFieldSchemas(fieldSchemaRepo);
+            repairReferralChannelLabels(fieldSchemaRepo);
             unlockLocalRegulationAsBusiness(ruleRepo);
             ensureLocalRegulationInvolvedSemantics(fieldSchemaRepo, ruleRepo);
             clearRegulatoryLockedFlag(ruleRepo);
@@ -83,6 +84,90 @@ public class DataInitializer {
             ensureExtraBusinessRules(ruleRepo, ruleSetRepo);
             ensureEmailDomainScoreRule(ruleRepo, ruleSetRepo);
         };
+    }
+
+    /**
+     * 获客渠道：中文名应以种子为准（亲友推荐…），不可回退成 code（0/1/2/3）；英文名暂不维护。
+     */
+    private void repairReferralChannelLabels(FieldSchemaRepository fieldSchemaRepo) {
+        Map<String, String> zhByCode = loadReferralChannelChineseByCode();
+        if (zhByCode.isEmpty()) {
+            return;
+        }
+        FieldSchemaDocument schema = fieldSchemaRepo.findById("CUSTOMER_REFERRAL_CHANNEL")
+                .orElseGet(() -> {
+                    FieldSchemaDocument created = new FieldSchemaDocument();
+                    created.setFieldKey("CUSTOMER_REFERRAL_CHANNEL");
+                    created.setDisplayName("获客渠道");
+                    created.setDataType("ENUM");
+                    created.setOperators(List.of("EQ", "IN", "NE"));
+                    created.setValueSource("classification-category");
+                    return created;
+                });
+
+        List<EnumItemDocument> items = schema.getEnumItems() != null
+                ? new ArrayList<>(schema.getEnumItems())
+                : new ArrayList<>();
+        Map<String, EnumItemDocument> byCode = new LinkedHashMap<>();
+        for (EnumItemDocument item : items) {
+            if (item.getCode() != null) {
+                byCode.put(item.getCode(), item);
+            }
+        }
+        // 仅有 enumValues、无 enumItems 时补齐
+        if (byCode.isEmpty() && schema.getEnumValues() != null) {
+            for (String code : schema.getEnumValues()) {
+                EnumItemDocument item = new EnumItemDocument();
+                item.setCode(code);
+                item.setEnabled(true);
+                byCode.put(code, item);
+            }
+        }
+        for (Map.Entry<String, String> e : zhByCode.entrySet()) {
+            EnumItemDocument item = byCode.computeIfAbsent(e.getKey(), code -> {
+                EnumItemDocument created = new EnumItemDocument();
+                created.setCode(code);
+                created.setEnabled(true);
+                return created;
+            });
+            String zh = item.getLabelChinese();
+            if (zh == null || zh.isBlank() || zh.equals(item.getCode())) {
+                item.setLabelChinese(e.getValue());
+            }
+            item.setLabelEnglish(null);
+        }
+        List<EnumItemDocument> next = new ArrayList<>(byCode.values());
+        schema.setEnumItems(next);
+        schema.setEnumValues(next.stream()
+                .filter(EnumItemDocument::isEnabled)
+                .map(EnumItemDocument::getCode)
+                .toList());
+        fieldSchemaRepo.save(schema);
+    }
+
+    private Map<String, String> loadReferralChannelChineseByCode() {
+        try {
+            return loadClassificationCategories().stream()
+                    .filter(c -> "CUSTOMER_REFERRAL_CHANNEL".equals(c.getRatingInputFieldCode()))
+                    .findFirst()
+                    .map(c -> {
+                        Map<String, String> map = new LinkedHashMap<>();
+                        if (c.getRatingInputSegmentations() != null) {
+                            for (RatingInputSegmentation seg : c.getRatingInputSegmentations()) {
+                                if (seg.getRatingInputSegmentationCode() != null
+                                        && seg.getRatingInputSegmentationChinese() != null
+                                        && !seg.getRatingInputSegmentationChinese().isBlank()) {
+                                    map.put(seg.getRatingInputSegmentationCode(),
+                                            seg.getRatingInputSegmentationChinese());
+                                }
+                            }
+                        }
+                        return map;
+                    })
+                    .orElse(Map.of());
+        } catch (IOException ex) {
+            return Map.of();
+        }
     }
 
     /**

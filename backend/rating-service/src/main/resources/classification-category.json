@@ -36,25 +36,25 @@
             {
                 "ratingInputSegmentationCode": "0",
                 "ratingInputSegmentationChinese": "亲友推荐奖励计划",
-                "ratingInputSegmentationEnglish": "Member-Get-Member",
+                "ratingInputSegmentationEnglish": "",
                 "ratingInputSegmentationScore": "0"
             },
             {
                 "ratingInputSegmentationCode": "1",
                 "ratingInputSegmentationChinese": "线下活动",
-                "ratingInputSegmentationEnglish": "Offline Event",
+                "ratingInputSegmentationEnglish": "",
                 "ratingInputSegmentationScore": "0"
             },
             {
                 "ratingInputSegmentationCode": "2",
                 "ratingInputSegmentationChinese": "其他",
-                "ratingInputSegmentationEnglish": "Other",
+                "ratingInputSegmentationEnglish": "",
                 "ratingInputSegmentationScore": "3"
             },
             {
                 "ratingInputSegmentationCode": "3",
                 "ratingInputSegmentationChinese": "无预约到访",
-                "ratingInputSegmentationEnglish": "Walk-In",
+                "ratingInputSegmentationEnglish": "",
                 "ratingInputSegmentationScore": "5"
             }
         ],

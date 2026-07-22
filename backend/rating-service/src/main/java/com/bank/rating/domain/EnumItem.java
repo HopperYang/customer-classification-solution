@@ -10,6 +10,6 @@ public record EnumItem(
         boolean enabled) {
 
     public static EnumItem ofCode(String code) {
-        return new EnumItem(code, code, code, true);
+        return new EnumItem(code, code, "", true);
     }
 }

@@ -497,6 +497,135 @@ td {
   font-size: 0.95rem;
 }
 
+.enum-manage-section {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.enum-composer,
+.enum-existing {
+  border-radius: 10px;
+  padding: 0.85rem 1rem 1rem;
+}
+
+.enum-composer {
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
+}
+
+.enum-existing {
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+}
+
+.enum-block-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px dashed #cbd5e1;
+}
+
+.enum-block-head strong {
+  font-size: 0.9rem;
+}
+
+.enum-composer-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 0.75rem;
+  align-items: end;
+}
+
+.enum-composer-fields label {
+  margin-bottom: 0;
+}
+
+.enum-composer-actions {
+  display: flex;
+  align-items: flex-end;
+}
+
+.enum-composer-actions button {
+  width: 100%;
+}
+
+.enum-existing-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.enum-existing-row {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 0.5rem 0.65rem;
+}
+
+.enum-existing-table-wrap {
+  overflow-x: auto;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+}
+
+.enum-existing-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.enum-existing-table th {
+  text-align: left;
+  padding: 0.55rem 0.75rem;
+  background: #f3f4f6;
+  color: #374151;
+  font-weight: 600;
+  border-bottom: 1px solid #e5e7eb;
+  white-space: nowrap;
+}
+
+.enum-existing-table td {
+  padding: 0.45rem 0.75rem;
+  border-bottom: 1px solid #f3f4f6;
+  vertical-align: middle;
+}
+
+.enum-existing-table tr:last-child td {
+  border-bottom: none;
+}
+
+.enum-existing-table input[type='text'],
+.enum-existing-table input:not([type]) {
+  width: 100%;
+  min-width: 8rem;
+  margin: 0;
+}
+
+.enum-code-cell {
+  display: inline-block;
+  padding: 0.15rem 0.45rem;
+  background: #eef2ff;
+  color: #3730a3;
+  border-radius: 4px;
+  font-size: 0.85rem;
+}
+
+.enum-col-center {
+  text-align: center;
+  width: 1%;
+  white-space: nowrap;
+}
+
+.enum-empty {
+  margin: 0;
+  padding: 0.5rem 0;
+}
+
 .readable-box {
   background: #f9fafb;
   border: 1px solid #e5e7eb;

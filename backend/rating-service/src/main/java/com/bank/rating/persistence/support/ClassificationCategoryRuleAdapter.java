@@ -50,7 +50,10 @@ public final class ClassificationCategoryRuleAdapter {
             EnumItemDocument item = new EnumItemDocument();
             item.setCode(seg.getRatingInputSegmentationCode());
             item.setLabelChinese(seg.getRatingInputSegmentationChinese());
-            item.setLabelEnglish(seg.getRatingInputSegmentationEnglish());
+            // 获客渠道：暂只维护中文名，不落英文名
+            if (!"CUSTOMER_REFERRAL_CHANNEL".equals(category.getRatingInputFieldCode())) {
+                item.setLabelEnglish(seg.getRatingInputSegmentationEnglish());
+            }
             item.setEnabled(true);
             return item;
         }).toList());

@@ -295,8 +295,10 @@ public class StrategyStore {
             return doc.getEnumItems().stream()
                     .map(item -> new EnumItem(
                             item.getCode(),
-                            item.getLabelChinese() != null ? item.getLabelChinese() : item.getCode(),
-                            item.getLabelEnglish() != null ? item.getLabelEnglish() : item.getCode(),
+                            item.getLabelChinese() != null && !item.getLabelChinese().isBlank()
+                                    ? item.getLabelChinese()
+                                    : item.getCode(),
+                            item.getLabelEnglish() != null ? item.getLabelEnglish() : "",
                             item.isEnabled()))
                     .toList();
         }
