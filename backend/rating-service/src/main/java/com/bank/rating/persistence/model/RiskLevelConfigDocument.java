@@ -7,7 +7,7 @@ import org.springframework.data.mongodb.core.mapping.Document;
 public class RiskLevelConfigDocument {
 
     @Id
-    10|    private String riskLevel;
+    private String riskLevel;
     private String displayName;
     private String displayNameEnglish;
     private String description;
@@ -17,7 +17,7 @@ public class RiskLevelConfigDocument {
     private int sortOrder;
     private boolean regulatoryLocked;
 
-    20|    public String getRiskLevel() {
+    public String getRiskLevel() {
         return riskLevel;
     }
 

@@ -2,6 +2,8 @@
 
 业务将提供完整等级列表 JSON。本文件定义**期望结构**与现有 Mongo / API 字段的映射，便于替换种子数据。
 
+> UI：本表对应元数据中心 **H5（等级→转账额度）**，见 [`BUSINESS_REQUIREMENTS.md`](BUSINESS_REQUIREMENTS.md) BR-008；**H4（分→等级）** 为独立的得分映射表。
+
 ## 期望 JSON 形状（`grade-levels.json`）
 
 ```json

@@ -8,8 +8,24 @@ interface Props {
   disabled?: boolean;
 }
 
+function enumOptions(schema: FieldSchema): { code: string; label: string }[] {
+  if (schema.enumItems?.length) {
+    return schema.enumItems
+      .filter((i) => i.enabled !== false)
+      .map((i) => ({
+        code: i.code,
+        label: i.labelChinese || labelEnum(schema.fieldKey, i.code),
+      }));
+  }
+  return (schema.enumValues ?? []).map((code) => ({
+    code,
+    label: labelEnum(schema.fieldKey, code),
+  }));
+}
+
 export default function DynamicFieldInput({ schema, value, onChange, disabled }: Props) {
-  const { fieldKey, dataType, enumValues } = schema;
+  const { fieldKey, dataType } = schema;
+  const options = enumOptions(schema);
 
   if (dataType === 'BOOLEAN') {
     return (
@@ -25,7 +41,7 @@ export default function DynamicFieldInput({ schema, value, onChange, disabled }:
     );
   }
 
-  if (dataType === 'ENUM' && enumValues?.length) {
+  if (dataType === 'ENUM' && options.length) {
     return (
       <select
         value={String(value ?? '')}
@@ -33,9 +49,9 @@ export default function DynamicFieldInput({ schema, value, onChange, disabled }:
         onChange={(e) => onChange(e.target.value)}
       >
         <option value="">请选择</option>
-        {enumValues.map((v) => (
-          <option key={v} value={v}>
-            {labelEnum(fieldKey, v)}
+        {options.map((opt) => (
+          <option key={opt.code} value={opt.code}>
+            {opt.label}
           </option>
         ))}
       </select>
@@ -46,20 +62,20 @@ export default function DynamicFieldInput({ schema, value, onChange, disabled }:
     const selected = Array.isArray(value) ? (value as string[]) : [];
     return (
       <div className="checkbox-group">
-        {enumValues?.map((v) => (
-          <label key={v} className="checkbox field-inline">
+        {options.map((opt) => (
+          <label key={opt.code} className="checkbox field-inline">
             <input
               type="checkbox"
-              checked={selected.includes(v)}
+              checked={selected.includes(opt.code)}
               disabled={disabled}
               onChange={(e) => {
                 const next = e.target.checked
-                  ? [...selected, v]
-                  : selected.filter((x) => x !== v);
+                  ? [...selected, opt.code]
+                  : selected.filter((x) => x !== opt.code);
                 onChange(next);
               }}
             />
-            {labelEnum(fieldKey, v)}
+            {opt.label}
           </label>
         ))}
       </div>

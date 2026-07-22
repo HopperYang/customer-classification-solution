@@ -74,7 +74,8 @@ export default function EnumScoreRuleEditor({ rule, schemas, onChange }: Props) 
     <div className="threshold-editor enum-score-editor">
       <p className="muted">
         评分字段：<strong>{fieldLabel}</strong>
-        。枚举列表来自字段主数据；可在「字段管理」中新增职业等取值，再在此调整得分。
+        。枚举列表来自字段主数据（新增取值请到「字段管理」）。
+        <strong>仅调整得分时</strong>：直接改下表数字并保存本规则即可，无需改枚举列表。
       </p>
       {missing.length > 0 && (
         <div className="info-banner">

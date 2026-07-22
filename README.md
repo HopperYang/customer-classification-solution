@@ -56,6 +56,11 @@ docker compose -f docker-compose.demo.yml up --build
 ## 文档
 
 - [需求说明](requirements.md)
+- [**方案规划（主文档）**](docs/SCHEME_PLAN.md)
+- [业务需求（结构化）](docs/BUSINESS_REQUIREMENTS.md)
+- [等级 JSON 字段映射](docs/GRADE_LEVEL_SCHEMA.md)
+- [实现对照说明](docs/IMPLEMENTATION_PLAN.md)
+- [Maker-Checker 设计](maker-checker-design.md)
 - [技术设计](docs/TECHNICAL_DESIGN.md)
 - [Mock 数据与规则说明](docs/MOCK_DATA.md)
 

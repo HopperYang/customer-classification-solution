@@ -14,7 +14,7 @@ import java.io.IOException;
 import java.util.*;
 
 /**
- * 从 classification-category.json 加载规则定义，并同步生成引擎所需的 FieldSchema / Rule / RuleSet。
+ * 从 classification-category.json / grade-levels.json 加载规则与等级主数据。
  * 重置数据：docker compose down -v && docker compose up -d mongodb，然后重启 rating-service
  */
 @Configuration

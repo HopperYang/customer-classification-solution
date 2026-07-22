@@ -32,7 +32,10 @@ export default function ThresholdRuleEditor({ rule, schemas, onChange }: Props) 
 
   return (
     <div className="threshold-editor">
-      <p className="muted">评分字段：<strong>{fieldLabel}</strong></p>
+      <p className="muted">
+        评分字段：<strong>{fieldLabel}</strong>
+        。按数值区间打分（如年龄、年收入）：可增删改区间边界，也可<strong>仅调整某段得分</strong>。
+      </p>
       <div className="segments">
         <div className="segments-header">
           <span>区间与得分</span>
