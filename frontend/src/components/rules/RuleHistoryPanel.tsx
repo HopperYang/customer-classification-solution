@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../api/client';
-import type { RuleChange, RuleRevisionCompare, RuleRevisionDetail, RuleRevisionSummary } from '../../types';
+import ChangeDiffTable from '../ChangeDiffTable';
+import type { RuleRevisionCompare, RuleRevisionDetail, RuleRevisionSummary } from '../../types';
 
 interface Props {
   ruleId: string;
@@ -13,36 +14,6 @@ function formatTime(value: string): string {
   } catch {
     return value;
   }
-}
-
-function DiffTable({ changes }: { changes: RuleChange[] }) {
-  if (changes.length === 0) {
-    return <p className="muted">无差异</p>;
-  }
-  return (
-    <table className="diff-table compact-table">
-      <thead>
-        <tr>
-          <th>字段</th>
-          <th>修改前</th>
-          <th>修改后</th>
-        </tr>
-      </thead>
-      <tbody>
-        {changes.map((change) => (
-          <tr key={change.field}>
-            <td>{change.label}</td>
-            <td>
-              <pre className="diff-value">{change.oldValue}</pre>
-            </td>
-            <td>
-              <pre className="diff-value changed">{change.newValue}</pre>
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
 }
 
 export default function RuleHistoryPanel({ ruleId, refreshKey = 0 }: Props) {
@@ -163,7 +134,7 @@ export default function RuleHistoryPanel({ ruleId, refreshKey = 0 }: Props) {
               {formatTime(selectedRevision.changedAt)} · {selectedRevision.changedBy}
             </span>
           </h4>
-          <DiffTable changes={selectedRevision.changes} />
+          <ChangeDiffTable changes={selectedRevision.changes} />
         </section>
       )}
 
@@ -201,7 +172,7 @@ export default function RuleHistoryPanel({ ruleId, refreshKey = 0 }: Props) {
               <p className="muted">
                 对比结果：v{compareResult.fromRevisionNumber} → v{compareResult.toRevisionNumber}
               </p>
-              <DiffTable changes={compareResult.changes} />
+              <ChangeDiffTable changes={compareResult.changes} />
             </>
           )}
         </section>

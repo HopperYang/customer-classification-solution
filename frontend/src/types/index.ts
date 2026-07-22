@@ -183,6 +183,13 @@ export interface ChangeRequest {
   note?: string;
   maker?: { userId?: string; username?: string; submittedAt?: string };
   checker?: { userId?: string; username?: string; reviewedAt?: string; comment?: string };
+  /** 字段级差异，供审批对比高亮 */
+  changes?: RuleChange[];
+  snapshotBefore?: Record<string, unknown>;
+  snapshotAfter?: Record<string, unknown>;
+  createdAt?: string;
+  updatedAt?: string;
+  baseVersion?: number;
 }
 
 export interface AppNotification {

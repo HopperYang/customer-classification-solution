@@ -211,12 +211,151 @@ textarea {
   font-size: 0.75rem;
   max-height: 12rem;
   overflow: auto;
+  padding: 0.4rem 0.5rem;
+  border-radius: 6px;
+  border: 1px solid transparent;
 }
 
+.diff-table .diff-value.diff-old,
+.diff-table .diff-value:not(.diff-new):not(.changed) {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #991b1b;
+}
+
+.diff-table .diff-value.diff-new,
 .diff-table .diff-value.changed {
   background: #ecfdf5;
-  padding: 0.25rem;
-  border-radius: 4px;
+  border-color: #a7f3d0;
+  color: #065f46;
+}
+
+.diff-table .diff-label {
+  font-weight: 600;
+  white-space: nowrap;
+  vertical-align: top;
+}
+
+.approval-ops {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.icon-btn {
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border-radius: 8px;
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.icon-btn-approve {
+  background: #16a34a;
+  color: #fff;
+}
+
+.icon-btn-approve:hover {
+  background: #15803d;
+}
+
+.icon-btn-reject {
+  background: #dc2626;
+  color: #fff;
+}
+
+.icon-btn-reject:hover {
+  background: #b91c1c;
+}
+
+.btn-approve {
+  background: #16a34a;
+}
+
+.btn-approve:hover {
+  background: #15803d;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(17, 24, 39, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+  padding: 1rem;
+}
+
+.modal-dialog {
+  width: min(440px, 100%);
+  background: #fff;
+  border-radius: 12px;
+  padding: 1.25rem 1.35rem;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.18);
+}
+
+.modal-dialog h3 {
+  margin: 0 0 0.5rem;
+}
+
+.modal-dialog textarea {
+  width: 100%;
+  resize: vertical;
+  min-height: 5rem;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.approval-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.approval-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.approval-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.35rem;
+  font-size: 0.85rem;
+}
+
+.approval-diff {
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #e5e7eb;
+}
+
+.approval-diff h4 {
+  margin: 0 0 0.5rem;
+  font-size: 0.95rem;
+}
+
+.approval-diff-table th:nth-child(2) {
+  color: #991b1b;
+}
+
+.approval-diff-table th:nth-child(3) {
+  color: #065f46;
 }
 
 .compare-controls {
