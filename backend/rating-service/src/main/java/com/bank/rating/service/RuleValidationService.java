@@ -3,7 +3,7 @@ package com.bank.rating.service;
 import com.bank.rating.api.dto.ValidationIssueDto;
 import com.bank.rating.api.dto.ValidationResultDto;
 import com.bank.rating.domain.*;
-import com.bank.rating.infrastructure.cep.CepClient;
+import com.bank.rating.persistence.StrategyStore;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
@@ -11,14 +11,14 @@ import java.util.*;
 @Service
 public class RuleValidationService {
 
-    private final CepClient cepClient;
+    private final StrategyStore strategyStore;
 
-    public RuleValidationService(CepClient cepClient) {
-        this.cepClient = cepClient;
+    public RuleValidationService(StrategyStore strategyStore) {
+        this.strategyStore = strategyStore;
     }
 
     public ValidationResultDto validate(List<Rule> rules, CustomerType customerType) {
-        List<FieldSchema> schemas = cepClient.getFieldSchemas();
+        List<FieldSchema> schemas = strategyStore.getFieldSchemas();
         Map<String, FieldSchema> schemaMap = new HashMap<>();
         schemas.forEach(s -> schemaMap.put(s.fieldKey(), s));
 
@@ -103,8 +103,7 @@ public class RuleValidationService {
                 issues.add(error(path + ".enumScores[" + i + "].value", "REQUIRED", "枚举值不能为空"));
             } else if (!seen.add(entry.value())) {
                 issues.add(error(path + ".enumScores[" + i + "].value", "DUPLICATE", "枚举值重复: " + entry.value()));
-            } else if (schema != null && schema.enumValues() != null
-                    && !schema.enumValues().contains(entry.value())) {
+            } else if (schema != null && !schema.effectiveEnumCodes().contains(entry.value())) {
                 issues.add(error(path + ".enumScores[" + i + "].value", "INVALID_ENUM",
                         "字段 " + rule.field() + " 不支持枚举值: " + entry.value()));
             }

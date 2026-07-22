@@ -9,7 +9,7 @@ import com.bank.rating.domain.EffectiveRuleSet;
 import com.bank.rating.domain.FieldSchema;
 import com.bank.rating.domain.RiskLevelConfig;
 import com.bank.rating.domain.Rule;
-import com.bank.rating.infrastructure.cep.CepClient;
+import com.bank.rating.persistence.StrategyStore;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -21,18 +21,18 @@ import java.util.Map;
 @Service
 public class RuleManagementService {
 
-    private final CepClient cepClient;
+    private final StrategyStore strategyStore;
     private final RuleResolver ruleResolver;
     private final RuleDiffService ruleDiffService;
 
-    public RuleManagementService(CepClient cepClient, RuleResolver ruleResolver, RuleDiffService ruleDiffService) {
-        this.cepClient = cepClient;
+    public RuleManagementService(StrategyStore strategyStore, RuleResolver ruleResolver, RuleDiffService ruleDiffService) {
+        this.strategyStore = strategyStore;
         this.ruleResolver = ruleResolver;
         this.ruleDiffService = ruleDiffService;
     }
 
     public List<FieldSchema> getFieldSchemas() {
-        return cepClient.getFieldSchemas();
+        return strategyStore.getFieldSchemas();
     }
 
     public EffectiveRuleSet getEffectiveRules(CustomerType type) {
@@ -40,7 +40,7 @@ public class RuleManagementService {
     }
 
     public Rule saveRule(Rule rule) {
-        Rule existing = cepClient.getRule(rule.id());
+        Rule existing = strategyStore.getRule(rule.id());
         if (existing.isRegulatory()) {
             throw new IllegalStateException("监管规则不允许修改: " + rule.id());
         }
@@ -51,8 +51,8 @@ public class RuleManagementService {
             revisionBody.put("changedBy", currentUsername());
             revisionBody.put("changeCount", changes.size());
             revisionBody.put("summary", ruleDiffService.summarize(changes));
-            revisionBody.put("snapshotBefore", cepClient.ruleToSnapshot(existing));
-            revisionBody.put("snapshotAfter", cepClient.ruleToSnapshot(rule));
+            revisionBody.put("snapshotBefore", strategyStore.ruleToSnapshot(existing));
+            revisionBody.put("snapshotAfter", strategyStore.ruleToSnapshot(rule));
             revisionBody.put("changes", changes.stream()
                     .map(change -> Map.<String, Object>of(
                             "field", change.field(),
@@ -60,18 +60,18 @@ public class RuleManagementService {
                             "oldValue", change.oldValue(),
                             "newValue", change.newValue()))
                     .toList());
-            cepClient.saveRuleRevision(rule.id(), revisionBody);
+            strategyStore.saveRuleRevision(rule.id(), revisionBody);
         }
 
-        return cepClient.updateRule(rule);
+        return strategyStore.updateRule(rule);
     }
 
     public List<RuleRevisionSummaryDto> getRuleRevisions(String ruleId) {
-        return cepClient.getRuleRevisions(ruleId).stream().map(this::toSummary).toList();
+        return strategyStore.getRuleRevisions(ruleId).stream().map(this::toSummary).toList();
     }
 
     public RuleRevisionDetailDto getRuleRevision(String revisionId) {
-        Map<String, Object> doc = cepClient.getRuleRevision(revisionId);
+        Map<String, Object> doc = strategyStore.getRuleRevision(revisionId);
         return toDetail(doc);
     }
 
@@ -88,21 +88,21 @@ public class RuleManagementService {
     }
 
     public List<RiskLevelConfig> getRiskLevelConfigs() {
-        return cepClient.getRiskLevelConfigs();
+        return strategyStore.getRiskLevelConfigs();
     }
 
     public List<Map<String, Object>> getRatingHistory(String customerId) {
-        return cepClient.getRatingHistory(customerId);
+        return strategyStore.getRatingHistory(customerId);
     }
 
     private RuleRevisionSummaryDto toSummary(Map<String, Object> doc) {
         return new RuleRevisionSummaryDto(
                 (String) doc.get("id"),
                 (String) doc.get("ruleId"),
-                cepClientToInt(doc.get("revisionNumber")),
-                cepClient.parseInstant(doc.get("changedAt")),
+                toInt(doc.get("revisionNumber")),
+                strategyStore.parseInstant(doc.get("changedAt")),
                 (String) doc.get("changedBy"),
-                cepClientToInt(doc.get("changeCount")),
+                toInt(doc.get("changeCount")),
                 (String) doc.get("summary"));
     }
 
@@ -111,7 +111,7 @@ public class RuleManagementService {
         Map<String, Object> before = (Map<String, Object>) doc.get("snapshotBefore");
         @SuppressWarnings("unchecked")
         Map<String, Object> after = (Map<String, Object>) doc.get("snapshotAfter");
-        List<RuleChangeDto> changes = cepClient.castChangeList(doc.get("changes")).stream()
+        List<RuleChangeDto> changes = strategyStore.castChangeList(doc.get("changes")).stream()
                 .map(item -> new RuleChangeDto(
                         (String) item.get("field"),
                         (String) item.get("label"),
@@ -121,17 +121,17 @@ public class RuleManagementService {
         return new RuleRevisionDetailDto(
                 (String) doc.get("id"),
                 (String) doc.get("ruleId"),
-                cepClientToInt(doc.get("revisionNumber")),
-                cepClient.parseInstant(doc.get("changedAt")),
+                toInt(doc.get("revisionNumber")),
+                strategyStore.parseInstant(doc.get("changedAt")),
                 (String) doc.get("changedBy"),
-                cepClientToInt(doc.get("changeCount")),
+                toInt(doc.get("changeCount")),
                 (String) doc.get("summary"),
-                before != null ? cepClient.ruleFromSnapshot(before) : null,
-                after != null ? cepClient.ruleFromSnapshot(after) : null,
+                before != null ? strategyStore.ruleFromSnapshot(before) : null,
+                after != null ? strategyStore.ruleFromSnapshot(after) : null,
                 changes);
     }
 
-    private int cepClientToInt(Object value) {
+    private int toInt(Object value) {
         if (value instanceof Number number) {
             return number.intValue();
         }

@@ -1,5 +1,6 @@
 package com.bank.rating.service;
 
+import com.bank.rating.domain.EnumItem;
 import com.bank.rating.domain.FieldSchema;
 import org.springframework.stereotype.Service;
 
@@ -40,10 +41,23 @@ public class FieldSchemaValidationService {
             }
         }
         if ("ENUM".equals(schema.dataType())) {
-            if (schema.enumValues() == null || schema.enumValues().isEmpty()) {
-                throw new IllegalArgumentException("ENUM 类型须配置至少一个枚举值");
+            List<String> codes = schema.effectiveEnumCodes();
+            if (codes.isEmpty()) {
+                throw new IllegalArgumentException("ENUM 类型须配置至少一个启用的枚举值");
             }
-        } else if (schema.enumValues() != null && !schema.enumValues().isEmpty()) {
+            if (schema.enumItems() != null) {
+                Set<String> seen = new java.util.HashSet<>();
+                for (EnumItem item : schema.enumItems()) {
+                    if (item.code() == null || item.code().isBlank()) {
+                        throw new IllegalArgumentException("枚举 code 不能为空");
+                    }
+                    if (!seen.add(item.code())) {
+                        throw new IllegalArgumentException("枚举 code 重复: " + item.code());
+                    }
+                }
+            }
+        } else if ((schema.enumValues() != null && !schema.enumValues().isEmpty())
+                || (schema.enumItems() != null && !schema.enumItems().isEmpty())) {
             throw new IllegalArgumentException("非 ENUM 类型不应配置枚举值");
         }
     }

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '../api/client';
 import { operatorLabels } from '../constants/labels';
-import type { FieldSchema } from '../types';
+import type { EnumItem, FieldSchema } from '../types';
 
 const DATA_TYPES = ['NUMBER', 'ENUM', 'BOOLEAN', 'STRING'] as const;
 
@@ -25,8 +25,26 @@ const emptyForm = (): FieldSchema => ({
   dataType: 'NUMBER',
   operators: [...OPERATORS_BY_TYPE.NUMBER],
   enumValues: [],
+  enumItems: [],
   valueSource: '',
 });
+
+function toItems(schema: FieldSchema): EnumItem[] {
+  if (schema.enumItems && schema.enumItems.length > 0) {
+    return schema.enumItems.map((i) => ({
+      code: i.code,
+      labelChinese: i.labelChinese ?? i.code,
+      labelEnglish: i.labelEnglish ?? i.code,
+      enabled: i.enabled !== false,
+    }));
+  }
+  return (schema.enumValues ?? []).map((code) => ({
+    code,
+    labelChinese: code,
+    labelEnglish: code,
+    enabled: true,
+  }));
+}
 
 export default function FieldSchemasAdminPage() {
   const [schemas, setSchemas] = useState<FieldSchema[]>([]);
@@ -37,6 +55,9 @@ export default function FieldSchemasAdminPage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [newEnumCode, setNewEnumCode] = useState('');
+  const [newEnumZh, setNewEnumZh] = useState('');
+  const [newEnumEn, setNewEnumEn] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -60,10 +81,16 @@ export default function FieldSchemasAdminPage() {
     [form.dataType],
   );
 
+  const enumItems = form.enumItems ?? [];
+
   const selectSchema = (schema: FieldSchema) => {
     setIsNew(false);
     setSelectedKey(schema.fieldKey);
-    setForm({ ...schema, enumValues: schema.enumValues ?? [] });
+    setForm({
+      ...schema,
+      enumValues: schema.enumValues ?? [],
+      enumItems: toItems(schema),
+    });
     setMessage('');
     setError('');
   };
@@ -81,7 +108,8 @@ export default function FieldSchemasAdminPage() {
       const next = { ...prev, ...patch };
       if (patch.dataType && patch.dataType !== prev.dataType) {
         next.operators = [...(OPERATORS_BY_TYPE[patch.dataType] ?? ['EQ'])];
-        next.enumValues = patch.dataType === 'ENUM' ? prev.enumValues ?? [] : [];
+        next.enumValues = [];
+        next.enumItems = [];
       }
       return next;
     });
@@ -95,6 +123,50 @@ export default function FieldSchemasAdminPage() {
     });
   };
 
+  const addEnumItem = () => {
+    const code = newEnumCode.trim();
+    if (!code) {
+      setError('枚举 code 不能为空');
+      return;
+    }
+    if (enumItems.some((i) => i.code === code)) {
+      setError(`枚举 code 已存在: ${code}`);
+      return;
+    }
+    const item: EnumItem = {
+      code,
+      labelChinese: newEnumZh.trim() || code,
+      labelEnglish: newEnumEn.trim() || code,
+      enabled: true,
+    };
+    const nextItems = [...enumItems, item];
+    updateForm({
+      enumItems: nextItems,
+      enumValues: nextItems.filter((i) => i.enabled).map((i) => i.code),
+    });
+    setNewEnumCode('');
+    setNewEnumZh('');
+    setNewEnumEn('');
+    setError('');
+    setMessage(`已加入枚举 ${code}，请保存字段；再到对应 ENUM 评分规则中调整得分`);
+  };
+
+  const updateEnumItem = (index: number, patch: Partial<EnumItem>) => {
+    const nextItems = enumItems.map((item, i) => (i === index ? { ...item, ...patch } : item));
+    updateForm({
+      enumItems: nextItems,
+      enumValues: nextItems.filter((i) => i.enabled).map((i) => i.code),
+    });
+  };
+
+  const removeEnumItem = (index: number) => {
+    const nextItems = enumItems.filter((_, i) => i !== index);
+    updateForm({
+      enumItems: nextItems,
+      enumValues: nextItems.filter((i) => i.enabled).map((i) => i.code),
+    });
+  };
+
   const validateLocally = (): string | null => {
     if (!form.fieldKey.trim()) return '字段 Key 不能为空';
     if (!/^[a-z][a-zA-Z0-9_]*$/.test(form.fieldKey)) {
@@ -102,8 +174,8 @@ export default function FieldSchemasAdminPage() {
     }
     if (!form.displayName.trim()) return '显示名称不能为空';
     if (form.operators.length === 0) return '至少选择一个运算符';
-    if (form.dataType === 'ENUM' && (!form.enumValues || form.enumValues.length === 0)) {
-      return 'ENUM 类型须配置至少一个枚举值';
+    if (form.dataType === 'ENUM' && enumItems.filter((i) => i.enabled).length === 0) {
+      return 'ENUM 类型须配置至少一个启用的枚举值';
     }
     return null;
   };
@@ -120,16 +192,19 @@ export default function FieldSchemasAdminPage() {
     try {
       const payload: FieldSchema = {
         ...form,
-        enumValues: form.dataType === 'ENUM' ? form.enumValues : undefined,
+        enumItems: form.dataType === 'ENUM' ? enumItems : [],
+        enumValues:
+          form.dataType === 'ENUM' ? enumItems.filter((i) => i.enabled).map((i) => i.code) : [],
       };
       if (isNew) {
         const created = await api.createFieldSchema(payload);
         setMessage('字段已创建');
         setIsNew(false);
         setSelectedKey(created.fieldKey);
-        setForm({ ...created, enumValues: created.enumValues ?? [] });
+        setForm({ ...created, enumItems: toItems(created), enumValues: created.enumValues ?? [] });
       } else {
-        await api.updateFieldSchema(form.fieldKey, payload);
+        const updated = await api.updateFieldSchema(form.fieldKey, payload);
+        setForm({ ...updated, enumItems: toItems(updated), enumValues: updated.enumValues ?? [] });
         setMessage('字段已保存');
       }
       await load();
@@ -159,8 +234,7 @@ export default function FieldSchemasAdminPage() {
       </div>
 
       <p className="muted page-intro">
-        配置规则引擎可用的客户事实字段。新增字段将自动出现在试算表单的「扩展字段」区域；如需固定分组显示，可在
-        `labels.ts` 的 fieldGroups 中配置。
+        配置规则引擎可用的客户事实字段。ENUM 字段可维护动态枚举列表（如职业）；枚举得分在对应「枚举评分规则」中调整。
       </p>
 
       {message && <div className="info-banner">{message}</div>}
@@ -192,7 +266,7 @@ export default function FieldSchemasAdminPage() {
                   <input
                     value={form.fieldKey}
                     disabled={!isNew}
-                    placeholder="例如 monthlyIncome"
+                    placeholder="例如 jobTitle"
                     onChange={(e) => updateForm({ fieldKey: e.target.value.trim() })}
                   />
                 </label>
@@ -247,26 +321,73 @@ export default function FieldSchemasAdminPage() {
 
               {form.dataType === 'ENUM' && (
                 <section className="rule-section">
-                  <h4>枚举取值</h4>
-                  <p className="muted">每行一个代码值，例如 GENERAL_MANAGER</p>
-                  <textarea
-                    rows={6}
-                    value={(form.enumValues ?? []).join('\n')}
-                    onChange={(e) =>
-                      updateForm({
-                        enumValues: e.target.value
-                          .split('\n')
-                          .map((line) => line.trim())
-                          .filter(Boolean),
-                      })
-                    }
-                  />
+                  <h4>动态枚举列表</h4>
+                  <p className="muted">增加职业等取值：填写 code 与中英文名后点「添加枚举」，再保存字段。</p>
+                  <div className="form-row">
+                    <label>
+                      Code
+                      <input
+                        value={newEnumCode}
+                        placeholder="FREELANCER"
+                        onChange={(e) => setNewEnumCode(e.target.value)}
+                      />
+                    </label>
+                    <label>
+                      中文名
+                      <input
+                        value={newEnumZh}
+                        placeholder="自由职业"
+                        onChange={(e) => setNewEnumZh(e.target.value)}
+                      />
+                    </label>
+                    <label>
+                      英文名
+                      <input
+                        value={newEnumEn}
+                        placeholder="Freelancer"
+                        onChange={(e) => setNewEnumEn(e.target.value)}
+                      />
+                    </label>
+                    <button type="button" className="btn-secondary" onClick={addEnumItem}>
+                      添加枚举
+                    </button>
+                  </div>
+                  {enumItems.map((item, index) => (
+                    <div key={item.code} className="segment-row segment-row-friendly">
+                      <span className="enum-code">{item.code}</span>
+                      <label>
+                        中文
+                        <input
+                          value={item.labelChinese}
+                          onChange={(e) => updateEnumItem(index, { labelChinese: e.target.value })}
+                        />
+                      </label>
+                      <label>
+                        英文
+                        <input
+                          value={item.labelEnglish ?? ''}
+                          onChange={(e) => updateEnumItem(index, { labelEnglish: e.target.value })}
+                        />
+                      </label>
+                      <label className="checkbox field-inline">
+                        <input
+                          type="checkbox"
+                          checked={item.enabled}
+                          onChange={(e) => updateEnumItem(index, { enabled: e.target.checked })}
+                        />
+                        启用
+                      </label>
+                      <button type="button" className="btn-danger" onClick={() => removeEnumItem(index)}>
+                        删除
+                      </button>
+                    </div>
+                  ))}
                 </section>
               )}
 
               <section className="rule-section muted">
                 <p className="tip">
-                  字段 Key 创建后不可修改。修改运算符或枚举值后，请同步检查引用该字段的规则配置。
+                  字段 Key 创建后不可修改。新增枚举后请到引用该字段的枚举评分规则中调整得分（未配置默认 0 分）。
                 </p>
               </section>
             </>

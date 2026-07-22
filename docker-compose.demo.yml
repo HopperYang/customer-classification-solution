@@ -15,28 +15,17 @@ services:
       timeout: 5s
       retries: 10
 
-  cep-service:
-    build: ./backend/cep-service
-    container_name: demo-cep
-    ports:
-      - "8081:8081"
-    environment:
-      SPRING_DATA_MONGODB_URI: mongodb://demo:demo123@mongodb:27017/cep?authSource=admin
-      SERVER_PORT: 8081
-    depends_on:
-      mongodb:
-        condition: service_healthy
-
   rating-service:
     build: ./backend/rating-service
     container_name: demo-rating
     ports:
       - "8080:8080"
     environment:
-      CEP_BASE_URL: http://cep-service:8081
+      SPRING_DATA_MONGODB_URI: mongodb://demo:demo123@mongodb:27017/cep?authSource=admin
       SERVER_PORT: 8080
     depends_on:
-      - cep-service
+      mongodb:
+        condition: service_healthy
 
 volumes:
   mongodb_data:

@@ -1,8 +1,12 @@
 server:
   port: 8080
 
-cep:
-  base-url: http://localhost:8081
+spring:
+  data:
+    mongodb:
+      uri: mongodb://demo:demo123@localhost:27017/cep?authSource=admin
+  jackson:
+    default-property-inclusion: non_null
 
 rating:
   cache:
@@ -14,10 +18,6 @@ rating:
 jwt:
   secret: demo-secret-key-for-local-development-only-change-in-prod
   expiration-ms: 86400000
-
-spring:
-  jackson:
-    default-property-inclusion: non_null
 
 logging:
   level:

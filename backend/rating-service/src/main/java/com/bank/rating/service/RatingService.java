@@ -4,7 +4,7 @@ import com.bank.rating.api.dto.RatingRequest;
 import com.bank.rating.api.dto.RatingResponse;
 import com.bank.rating.domain.*;
 import com.bank.rating.engine.RuleEngine;
-import com.bank.rating.infrastructure.cep.CepClient;
+import com.bank.rating.persistence.StrategyStore;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -15,12 +15,12 @@ public class RatingService {
 
     private final RuleResolver ruleResolver;
     private final RuleEngine ruleEngine;
-    private final CepClient cepClient;
+    private final StrategyStore strategyStore;
 
-    public RatingService(RuleResolver ruleResolver, RuleEngine ruleEngine, CepClient cepClient) {
+    public RatingService(RuleResolver ruleResolver, RuleEngine ruleEngine, StrategyStore strategyStore) {
         this.ruleResolver = ruleResolver;
         this.ruleEngine = ruleEngine;
-        this.cepClient = cepClient;
+        this.strategyStore = strategyStore;
     }
 
     public RatingResponse evaluate(RatingRequest request, boolean persist) {
@@ -32,13 +32,13 @@ public class RatingService {
 
         String cepRecordId = null;
         if (persist) {
-            cepRecordId = cepClient.saveRatingRecord(buildCepRecord(request, result), request.requestId());
+            cepRecordId = strategyStore.saveRatingRecord(buildRecord(request, result), request.requestId());
         }
 
         return RatingResponse.from(request, result, cepRecordId);
     }
 
-    private Map<String, Object> buildCepRecord(RatingRequest request, RatingResult result) {
+    private Map<String, Object> buildRecord(RatingRequest request, RatingResult result) {
         Map<String, Object> record = new LinkedHashMap<>();
         record.put("requestId", request.requestId());
         record.put("customerId", request.customerId());

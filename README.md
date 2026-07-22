@@ -1,15 +1,14 @@
 # 客户分类分级规则引擎
 
-银行客户风险评级系统：可配置规则 + 自研规则引擎 + CEP 持久化。
+银行客户风险评级系统：可配置规则 + 自研规则引擎 + MongoDB 持久化。
 
 ## 架构
 
 ```
-React 前端 (5173) → Spring Boot 评级服务 (8080) → CEP 服务 (8081) → MongoDB (27017)
+React 前端 (5173) → Spring Boot 评级服务 (8080) → MongoDB (27017)
 ```
 
-- **rating-service**：规则引擎、评级 API、JWT 鉴权，不直连 MongoDB
-- **cep-service**：规则与评级结果 CRUD，唯一 MongoDB 访问方
+- **rating-service**：规则引擎、评级 API、JWT 鉴权、策略/规则持久化
 - **frontend**：规则编辑、校验、试算预览
 
 ## 快速启动
@@ -20,21 +19,14 @@ React 前端 (5173) → Spring Boot 评级服务 (8080) → CEP 服务 (8081) �
 docker compose -f docker-compose.demo.yml up -d mongodb
 ```
 
-### 2. 启动 CEP 服务
-
-```bash
-cd backend/cep-service
-mvn spring-boot:run
-```
-
-### 3. 启动评级服务
+### 2. 启动评级服务
 
 ```bash
 cd backend/rating-service
 mvn spring-boot:run
 ```
 
-### 4. 启动前端
+### 3. 启动前端
 
 ```bash
 cd frontend
@@ -58,10 +50,8 @@ docker compose -f docker-compose.demo.yml up --build
 | rating | `GET /api/rulesets/{type}/effective` | 生效规则（含继承合并） |
 | rating | `POST /api/v1/rules/validate` | 规则校验 |
 | rating | `POST /api/v1/rating/preview` | 试算（不落库） |
-| rating | `POST /api/v1/rating/evaluate` | 正式评级（写 CEP） |
-| cep | `GET /v1/classification-categories` | 分类规则列表（与 classification-category.json 一致） |
-| cep | `GET /v1/field-schemas` | 字段元数据 |
-| cep | `POST /v1/rating-records` | 评级结果落库 |
+| rating | `POST /api/v1/rating/evaluate` | 正式评级（写 MongoDB） |
+| rating | `GET /api/field-schemas` | 字段元数据 |
 
 ## 文档
 
@@ -71,6 +61,6 @@ docker compose -f docker-compose.demo.yml up --build
 
 ## 技术栈
 
-- 后端：Java 17, Spring Boot 3.2, 自研 JSON AST 规则引擎
+- 后端：Java 17, Spring Boot 3.2, 自研 JSON AST 规则引擎, MongoDB
 - 前端：React 19, TypeScript, Vite, Zod
-- 数据：MongoDB（经 CEP 访问）
+- 数据：MongoDB（由 rating-service 直接访问）

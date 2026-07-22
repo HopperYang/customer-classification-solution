@@ -1,0 +1,57 @@
+[
+  {
+    "gradeCode": "R5_PROHIBITED",
+    "displayNameChinese": "禁止类 (R5)",
+    "displayNameEnglish": "Prohibited",
+    "description": "命中监管黑名单/制裁/司法冻结",
+    "dailyNonCounterLimit": 0,
+    "singleTransactionLimit": 0,
+    "dailyTransferLimit": 0,
+    "sortOrder": 5,
+    "regulatoryLocked": true
+  },
+  {
+    "gradeCode": "R4_VERY_HIGH",
+    "displayNameChinese": "极高风险 (R4)",
+    "displayNameEnglish": "Very High Risk",
+    "description": "PEP、高风险国家、严重违法失信",
+    "dailyNonCounterLimit": 5000,
+    "singleTransactionLimit": 5000,
+    "dailyTransferLimit": 5000,
+    "sortOrder": 4,
+    "regulatoryLocked": true
+  },
+  {
+    "gradeCode": "R3_HIGH",
+    "displayNameChinese": "高风险 (R3)",
+    "displayNameEnglish": "High Risk",
+    "description": "综合评分较高",
+    "dailyNonCounterLimit": 20000,
+    "singleTransactionLimit": 20000,
+    "dailyTransferLimit": 20000,
+    "sortOrder": 3,
+    "regulatoryLocked": true
+  },
+  {
+    "gradeCode": "R2_MEDIUM",
+    "displayNameChinese": "中风险 (R2)",
+    "displayNameEnglish": "Medium Risk",
+    "description": "普通客户默认区间",
+    "dailyNonCounterLimit": 100000,
+    "singleTransactionLimit": 50000,
+    "dailyTransferLimit": 100000,
+    "sortOrder": 2,
+    "regulatoryLocked": false
+  },
+  {
+    "gradeCode": "R1_LOW",
+    "displayNameChinese": "低风险 (R1)",
+    "displayNameEnglish": "Low Risk",
+    "description": "优质客户",
+    "dailyNonCounterLimit": 500000,
+    "singleTransactionLimit": 200000,
+    "dailyTransferLimit": 500000,
+    "sortOrder": 1,
+    "regulatoryLocked": false
+  }
+]

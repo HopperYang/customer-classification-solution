@@ -1,5 +1,6 @@
 import type {
   EffectiveRuleSet,
+  EnumScore,
   FieldSchema,
   RatingResponse,
   RiskLevelConfig,
@@ -78,6 +79,15 @@ export const api = {
       method: 'PUT',
       body: JSON.stringify(schema),
     }),
+
+  missingEnumScores: (fieldKey: string, enumScores: EnumScore[]) =>
+    request<{ fieldKey: string; missingCodes: string[]; defaultScoreIfMissing: number; message: string }>(
+      `/api/admin/field-schemas/${encodeURIComponent(fieldKey)}/missing-enum-scores`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ enumScores }),
+      },
+    ),
 
   effectiveRules: (type: string) =>
     request<EffectiveRuleSet>(`/api/rulesets/${type}/effective`),

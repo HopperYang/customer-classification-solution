@@ -51,6 +51,30 @@ public class FieldSchemaAdminController {
         }
     }
 
+    @PostMapping("/{fieldKey}/missing-enum-scores")
+    public Map<String, Object> missingEnumScores(@PathVariable String fieldKey,
+                                                 @RequestBody(required = false) Map<String, Object> body) {
+        try {
+            @SuppressWarnings("unchecked")
+            List<Map<String, Object>> raw = body != null && body.get("enumScores") instanceof List<?> list
+                    ? (List<Map<String, Object>>) list
+                    : List.of();
+            List<com.bank.rating.domain.EnumScore> scores = raw.stream()
+                    .map(m -> new com.bank.rating.domain.EnumScore(
+                            String.valueOf(m.get("value")),
+                            m.get("score") instanceof Number n ? n.intValue() : 0))
+                    .toList();
+            List<String> missing = fieldSchemaManagementService.missingEnumScores(fieldKey, scores);
+            return Map.of(
+                    "fieldKey", fieldKey,
+                    "missingCodes", missing,
+                    "defaultScoreIfMissing", 0,
+                    "message", "未配置得分的枚举值引擎按 0 分计算");
+        } catch (IllegalArgumentException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());
+        }
+    }
+
     @GetMapping("/meta/data-types")
     public Map<String, List<String>> dataTypeOperators() {
         return Map.of(

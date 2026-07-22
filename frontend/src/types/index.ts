@@ -36,12 +36,21 @@ export interface Rule {
   regulationRef?: string;
 }
 
+export interface EnumItem {
+  code: string;
+  labelChinese: string;
+  labelEnglish?: string;
+  enabled: boolean;
+}
+
 export interface RiskLevelConfig {
   riskLevel: string;
   displayName: string;
+  displayNameEnglish?: string;
   description: string;
   dailyNonCounterLimit: number;
   singleTransactionLimit: number;
+  dailyTransferLimit: number;
   sortOrder: number;
   regulatoryLocked: boolean;
 }
@@ -52,6 +61,7 @@ export interface FieldSchema {
   dataType: string;
   operators: string[];
   enumValues?: string[];
+  enumItems?: EnumItem[];
   valueSource?: string;
 }
 

@@ -1,7 +1,7 @@
 package com.bank.rating.service;
 
 import com.bank.rating.domain.*;
-import com.bank.rating.infrastructure.cep.CepClient;
+import com.bank.rating.persistence.StrategyStore;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
@@ -10,10 +10,10 @@ import java.util.stream.Collectors;
 @Service
 public class RuleResolver {
 
-    private final CepClient cepClient;
+    private final StrategyStore strategyStore;
 
-    public RuleResolver(CepClient cepClient) {
-        this.cepClient = cepClient;
+    public RuleResolver(StrategyStore strategyStore) {
+        this.strategyStore = strategyStore;
     }
 
     public EffectiveRuleSet resolve(CustomerType customerType) {
@@ -53,15 +53,15 @@ public class RuleResolver {
                 .sorted(Comparator.comparingInt(Rule::priority))
                 .toList();
 
-        ScoreMapping scoreMapping = cepClient.getScoreMapping(customerType);
+        ScoreMapping scoreMapping = strategyStore.getScoreMapping(customerType);
 
         return new EffectiveRuleSet(typeSet.ruleSet(), rules, scoreMapping);
     }
 
     private EffectiveRuleSet loadForType(CustomerType type) {
-        RuleSet ruleSet = cepClient.getActiveRuleSet(type);
-        List<Rule> rules = cepClient.getRulesByRuleSetId(ruleSet.id());
-        ScoreMapping scoreMapping = cepClient.getScoreMapping(type);
+        RuleSet ruleSet = strategyStore.getActiveRuleSet(type);
+        List<Rule> rules = strategyStore.getRulesByRuleSetId(ruleSet.id());
+        ScoreMapping scoreMapping = strategyStore.getScoreMapping(type);
         return new EffectiveRuleSet(ruleSet, rules, scoreMapping);
     }
 }
