@@ -20,7 +20,7 @@ export function conditionToText(
   const fieldName = (key?: string) =>
     schemas.find((s) => s.fieldKey === key)?.displayName ?? key ?? '';
 
-  const formatValue = (field?: string, value?: unknown) => {
+  const formatValue = (field?: string, value?: unknown): string => {
     if (field && typeof value === 'boolean') return value ? '是' : '否';
     if (Array.isArray(value)) return value.map((v) => formatValue(field, v)).join(', ');
     if (field) return labelEnum(field, value);

@@ -170,6 +170,7 @@ flowchart TD
 - [x] Maker 未批准不生效；Checker 登录见待办；站内通知闭环（含顶栏角标）  
 - [x] 鉴权只认 authority，不查 AD  
 - [x] 组合条件得分：`COMPOSITE_SCORE_RULE`（年龄×职业等多字段行表，首条命中加分）  
+- [x] 年龄由出生日期（或身份证）按当前日派生周岁后再参与分段/组合规则  
 
 ---
 

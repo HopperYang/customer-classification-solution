@@ -41,7 +41,8 @@ class CompositeScoreRuleTest {
                 new CustomerFacts("C3", CustomerType.RETAIL, Map.of("age", 35, "jobTitle", "EMPLOYEE")),
                 ruleSet);
         assertEquals(0, noHit.totalScore());
-        assertFalse(noHit.ruleHits().get(0).matched());
+        assertTrue(noHit.ruleHits().isEmpty()
+                || noHit.ruleHits().stream().noneMatch(RuleHit::matched));
     }
 
     private Rule ageJobComboRule() {

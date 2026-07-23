@@ -1,5 +1,6 @@
 import { fieldGroups } from '../../constants/labels';
 import type { FieldSchema } from '../../types';
+import { deriveAgeFacts } from '../../utils/ageFromBirth';
 import DynamicFieldInput from './DynamicFieldInput';
 
 interface Props {
@@ -13,7 +14,13 @@ export default function CustomerFactsForm({ schemas, facts, customerType, onChan
   const schemaMap = new Map(schemas.map((s) => [s.fieldKey, s]));
 
   const updateField = (key: string, value: unknown) => {
-    onChange({ ...facts, [key]: value });
+    const next = { ...facts, [key]: value };
+    if (key === 'dateOfBirth' || key === 'idCardNumber') {
+      const derived = deriveAgeFacts(next);
+      if (derived.dateOfBirth) next.dateOfBirth = derived.dateOfBirth;
+      if (derived.age != null) next.age = derived.age;
+    }
+    onChange(next);
   };
 
   const visibleGroups = fieldGroups.filter((group) => {
@@ -38,14 +45,22 @@ export default function CustomerFactsForm({ schemas, facts, customerType, onChan
             <div className="field-grid">
               {fields.map((key) => {
                 const schema = schemaMap.get(key)!;
+                const derivedAge = key === 'age' || schema.valueSource === 'derived';
                 return (
                   <label key={key} className="field-card">
                     <span className="field-label">{schema.displayName}</span>
                     <DynamicFieldInput
                       schema={schema}
                       value={facts[key]}
+                      disabled={derivedAge}
                       onChange={(v) => updateField(key, v)}
                     />
+                    {derivedAge && (
+                      <span className="muted field-hint">由出生日期或身份证自动计算（周岁）</span>
+                    )}
+                    {key === 'dateOfBirth' && (
+                      <span className="muted field-hint">也可由 18 位身份证自动带出</span>
+                    )}
                   </label>
                 );
               })}
@@ -60,12 +75,14 @@ export default function CustomerFactsForm({ schemas, facts, customerType, onChan
           <div className="field-grid">
             {extensionFields.map((key) => {
               const schema = schemaMap.get(key)!;
+              const derivedAge = key === 'age' || schema.valueSource === 'derived';
               return (
                 <label key={key} className="field-card">
                   <span className="field-label">{schema.displayName}</span>
                   <DynamicFieldInput
                     schema={schema}
                     value={facts[key]}
+                    disabled={derivedAge}
                     onChange={(v) => updateField(key, v)}
                   />
                 </label>

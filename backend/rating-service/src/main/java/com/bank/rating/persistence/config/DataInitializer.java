@@ -193,6 +193,20 @@ public class DataInitializer {
                 List.of("EQ", "IN"));
         saveSchemaIfAbsent(fieldSchemaRepo, "isRemoteAccountOpening", "是否异地开户", "BOOLEAN",
                 List.of("EQ"));
+        saveSchemaIfAbsent(fieldSchemaRepo, "dateOfBirth", "出生日期", "DATE",
+                List.of("EQ", "GTE", "LTE", "BETWEEN"));
+        ensureAgeDerivedSchema(fieldSchemaRepo);
+    }
+
+    /** 年龄由出生日期/身份证派生，规则仍按 age 数值分段。 */
+    private void ensureAgeDerivedSchema(FieldSchemaRepository fieldSchemaRepo) {
+        FieldSchemaDocument age = fieldSchemaRepo.findById("age").orElseGet(FieldSchemaDocument::new);
+        age.setFieldKey("age");
+        age.setDisplayName("年龄（周岁）");
+        age.setDataType("NUMBER");
+        age.setOperators(List.of("EQ", "NE", "GT", "GTE", "LT", "LTE", "BETWEEN"));
+        age.setValueSource("derived");
+        fieldSchemaRepo.save(age);
     }
 
     /**

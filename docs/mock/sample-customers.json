@@ -6,7 +6,6 @@
     "expectedRiskLevel": "R1_LOW",
     "facts": {
       "gender": "MALE",
-      "age": 32,
       "annualIncome": 800000,
       "jobTitle": "GENERAL_MANAGER",
       "companySize": "LARGE",
@@ -25,7 +24,9 @@
       "monthlyNonCounterTxCount": 22,
       "isSalaryAccount": true,
       "kycExpiredDays": 0,
-      "hasAbnormalTransaction": false
+      "hasAbnormalTransaction": false,
+      "dateOfBirth": "1994-03-15",
+      "idCardNumber": "310101199403151234"
     }
   },
   {
@@ -35,7 +36,6 @@
     "expectedRiskLevel": "R5_PROHIBITED",
     "facts": {
       "gender": "MALE",
-      "age": 45,
       "annualIncome": 500000,
       "jobTitle": "DIRECTOR",
       "companySize": "MEDIUM",
@@ -48,13 +48,17 @@
       "isPep": false,
       "isSeriousViolation": false,
       "nationalityRisk": "LOW",
-      "blacklistRegions": ["SH_REGULATORY"],
+      "blacklistRegions": [
+        "SH_REGULATORY"
+      ],
       "industryCode": "FINANCE",
       "creditOverdueCount": 0,
       "monthlyNonCounterTxCount": 15,
       "isSalaryAccount": true,
       "kycExpiredDays": 0,
-      "hasAbnormalTransaction": false
+      "hasAbnormalTransaction": false,
+      "dateOfBirth": "1981-06-20",
+      "idCardNumber": "310101198106201234"
     }
   },
   {
@@ -64,7 +68,6 @@
     "expectedRiskLevel": "R3_HIGH",
     "facts": {
       "gender": "FEMALE",
-      "age": 16,
       "annualIncome": 0,
       "jobTitle": "STUDENT",
       "companySize": "MICRO",
@@ -83,7 +86,9 @@
       "monthlyNonCounterTxCount": 3,
       "isSalaryAccount": false,
       "kycExpiredDays": 0,
-      "hasAbnormalTransaction": false
+      "hasAbnormalTransaction": false,
+      "dateOfBirth": "2010-01-01",
+      "idCardNumber": "310101201001011234"
     }
   },
   {
@@ -93,7 +98,6 @@
     "expectedRiskLevel": "R4_VERY_HIGH",
     "facts": {
       "gender": "MALE",
-      "age": 50,
       "annualIncome": 1200000,
       "jobTitle": "DIRECTOR",
       "companySize": "LARGE",
@@ -112,7 +116,9 @@
       "monthlyNonCounterTxCount": 40,
       "isSalaryAccount": false,
       "kycExpiredDays": 0,
-      "hasAbnormalTransaction": false
+      "hasAbnormalTransaction": false,
+      "dateOfBirth": "1976-08-08",
+      "idCardNumber": "310101197608081234"
     }
   },
   {
@@ -122,7 +128,6 @@
     "expectedRiskLevel": "R2_MEDIUM",
     "facts": {
       "gender": "MALE",
-      "age": 38,
       "annualIncome": 600000,
       "jobTitle": "GENERAL_MANAGER",
       "companySize": "MEDIUM",
@@ -141,7 +146,9 @@
       "monthlyNonCounterTxCount": 120,
       "isSalaryAccount": false,
       "kycExpiredDays": 30,
-      "hasAbnormalTransaction": true
+      "hasAbnormalTransaction": true,
+      "dateOfBirth": "1988-04-12",
+      "idCardNumber": "310101198804121234"
     }
   },
   {
@@ -151,7 +158,6 @@
     "expectedRiskLevel": "PRIVATE_VIP",
     "facts": {
       "gender": "MALE",
-      "age": 48,
       "annualIncome": 3000000,
       "jobTitle": "GENERAL_MANAGER",
       "companySize": "ENTERPRISE",
@@ -171,7 +177,9 @@
       "monthlyNonCounterTxCount": 35,
       "isSalaryAccount": false,
       "kycExpiredDays": 0,
-      "hasAbnormalTransaction": false
+      "hasAbnormalTransaction": false,
+      "dateOfBirth": "1978-11-05",
+      "idCardNumber": "310101197811051234"
     }
   }
 ]

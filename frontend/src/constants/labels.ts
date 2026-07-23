@@ -83,7 +83,7 @@ export const enumValueLabels: Record<string, Record<string, string>> = {
 };
 
 export const fieldGroups: { title: string; fields: string[] }[] = [
-  { title: '基本信息', fields: ['gender', 'age', 'idCardNumber', 'email'] },
+  { title: '基本信息', fields: ['gender', 'dateOfBirth', 'age', 'idCardNumber', 'email'] },
   { title: '开户与地域', fields: ['accountOpenCity', 'regionCode'] },
   { title: '职业与收入', fields: ['jobTitle', 'companySize', 'industryCode', 'annualIncome', 'isSalaryAccount'] },
   { title: '账户与合规', fields: ['accountAgeYears', 'kycLevel', 'kycExpiredDays', 'nationalityRisk'] },

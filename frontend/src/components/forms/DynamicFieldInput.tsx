@@ -82,6 +82,17 @@ export default function DynamicFieldInput({ schema, value, onChange, disabled }:
     );
   }
 
+  if (dataType === 'DATE') {
+    return (
+      <input
+        type="date"
+        value={String(value ?? '')}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.value === '' ? undefined : e.target.value)}
+      />
+    );
+  }
+
   if (dataType === 'NUMBER') {
     return (
       <input

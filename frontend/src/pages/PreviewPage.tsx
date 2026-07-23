@@ -4,17 +4,22 @@ import CustomerFactsForm from '../components/forms/CustomerFactsForm';
 import RatingResultPanel from '../components/rating/RatingResultPanel';
 import { customerTypeLabels, ratingCustomerTypes } from '../constants/labels';
 import type { FieldSchema, RatingResponse, RiskLevelConfig, Rule } from '../types';
+import { deriveAgeFacts } from '../utils/ageFromBirth';
 
-const defaultFacts: Record<string, unknown> = {
+function withDerivedAge(facts: Record<string, unknown>): Record<string, unknown> {
+  return { ...facts, ...deriveAgeFacts(facts) };
+}
+
+const defaultFacts: Record<string, unknown> = withDerivedAge({
   gender: 'MALE',
-  age: 32,
+  dateOfBirth: '1990-01-01',
+  idCardNumber: '310101199001011234',
+  accountOpenCity: '3101',
+  email: 'user@gmail.com',
   annualIncome: 800000,
   jobTitle: 'GENERAL_MANAGER',
   companySize: 'LARGE',
   regionCode: 'SH',
-  idCardNumber: '310101199001011234',
-  accountOpenCity: '3101',
-  email: 'user@gmail.com',
   accountAgeYears: 5,
   kycLevel: 'ENHANCED',
   isRegulatoryBlacklist: false,
@@ -31,7 +36,7 @@ const defaultFacts: Record<string, unknown> = {
   isSalaryAccount: true,
   kycExpiredDays: 0,
   hasAbnormalTransaction: false,
-};
+});
 
 const samplePresets: { label: string; type: string; facts: Record<string, unknown> }[] = [
   { label: '优质零售客户', type: 'RETAIL', facts: defaultFacts },
@@ -48,7 +53,13 @@ const samplePresets: { label: string; type: string; facts: Record<string, unknow
   {
     label: '未成年人',
     type: 'RETAIL',
-    facts: { ...defaultFacts, age: 16, jobTitle: 'STUDENT', annualIncome: 0 },
+    facts: {
+      ...defaultFacts,
+      dateOfBirth: '2010-01-01',
+      idCardNumber: '310101201001011234',
+      jobTitle: 'STUDENT',
+      annualIncome: 0,
+    },
   },
   {
     label: '私行高净值',
@@ -71,7 +82,8 @@ const samplePresets: { label: string; type: string; facts: Record<string, unknow
     type: 'RETAIL',
     facts: {
       ...defaultFacts,
-      age: 20,
+      dateOfBirth: '2006-01-01',
+      idCardNumber: '310101200601011234',
       jobTitle: 'STUDENT',
       annualIncome: 800000,
       industryCode: 'OTHER',
@@ -133,7 +145,7 @@ export default function PreviewPage() {
 
   const loadPreset = (preset: (typeof samplePresets)[0]) => {
     setCustomerType(preset.type);
-    setFacts({ ...preset.facts });
+    setFacts(withDerivedAge({ ...preset.facts }));
     setResult(null);
   };
 
