@@ -20,7 +20,14 @@ const segmentSchema = z
 const baseRuleSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1, '规则名称不能为空'),
-  ruleType: z.enum(['SCORE_RULE', 'THRESHOLD_RULE', 'ENUM_SCORE_RULE', 'BLACKLIST_RULE', 'OVERRIDE_RULE']),
+  ruleType: z.enum([
+    'SCORE_RULE',
+    'THRESHOLD_RULE',
+    'ENUM_SCORE_RULE',
+    'COMPOSITE_SCORE_RULE',
+    'BLACKLIST_RULE',
+    'OVERRIDE_RULE',
+  ]),
   priority: z.number().int().min(0),
   enabled: z.boolean(),
   customerType: z.enum(['BASE', 'RETAIL', 'PRIVATE']),
@@ -268,6 +275,58 @@ export function validateRuleLocally(
         code: 'REQUIRED',
         message: '请设置命中得分',
         severity: 'error',
+      });
+    }
+  }
+
+  if (rule.ruleType === 'COMPOSITE_SCORE_RULE') {
+    const condition = rule.condition;
+    if (!condition || condition.type !== 'COMPOSITE_ROWS') {
+      issues.push({
+        path: `${path}.condition`,
+        code: 'REQUIRED',
+        message: '组合规则须配置组合行',
+        severity: 'error',
+      });
+    } else {
+      const rows = (condition.rows as Record<string, unknown>[]) ?? [];
+      if (rows.length === 0) {
+        issues.push({
+          path: `${path}.condition.rows`,
+          code: 'REQUIRED',
+          message: '至少配置一行组合条件',
+          severity: 'error',
+        });
+      }
+      rows.forEach((row, i) => {
+        const clauses = (row.clauses as Record<string, unknown>[]) ?? [];
+        if (clauses.length < 2) {
+          issues.push({
+            path: `${path}.condition.rows[${i}].clauses`,
+            code: 'TOO_FEW',
+            message: '组合行至少需要两个条件（如年龄+职业）',
+            severity: 'error',
+          });
+        }
+        clauses.forEach((clause, j) => {
+          const field = String(clause.field ?? '');
+          if (!schemas.some((s) => s.fieldKey === field)) {
+            issues.push({
+              path: `${path}.condition.rows[${i}].clauses[${j}].field`,
+              code: 'UNKNOWN_FIELD',
+              message: `未知字段: ${field}`,
+              severity: 'error',
+            });
+          }
+        });
+        if (row.score == null || Number.isNaN(Number(row.score))) {
+          issues.push({
+            path: `${path}.condition.rows[${i}].score`,
+            code: 'REQUIRED',
+            message: '组合行须设置得分',
+            severity: 'error',
+          });
+        }
       });
     }
   }

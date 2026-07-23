@@ -4,6 +4,7 @@ interface ConditionNode {
   field?: string;
   children?: ConditionNode[];
   child?: ConditionNode;
+  rows?: Array<{ clauses?: ConditionNode[] }>;
 }
 
 export function extractRuleFieldKeys(rule: Rule): string[] {
@@ -25,6 +26,9 @@ function collectConditionFields(node: ConditionNode, keys: Set<string>) {
   if (node.child) {
     collectConditionFields(node.child, keys);
   }
+  node.rows?.forEach((row) => {
+    row.clauses?.forEach((clause) => collectConditionFields(clause, keys));
+  });
 }
 
 export function formatRuleKeyWithFields(ruleKey: string, fieldKeys: string[]): string {

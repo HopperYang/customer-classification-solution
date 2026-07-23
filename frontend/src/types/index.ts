@@ -1,6 +1,12 @@
 export type CustomerType = 'BASE' | 'RETAIL' | 'PRIVATE';
 
-export type RuleType = 'SCORE_RULE' | 'THRESHOLD_RULE' | 'ENUM_SCORE_RULE' | 'BLACKLIST_RULE' | 'OVERRIDE_RULE';
+export type RuleType =
+  | 'SCORE_RULE'
+  | 'THRESHOLD_RULE'
+  | 'ENUM_SCORE_RULE'
+  | 'COMPOSITE_SCORE_RULE'
+  | 'BLACKLIST_RULE'
+  | 'OVERRIDE_RULE';
 
 export interface Segment {
   min: number | null;

@@ -95,6 +95,35 @@ public class StrategyStore {
         return toRule(ruleRepo.save(doc));
     }
 
+    /** 新建规则并挂入对应规则集（Demo 直接生效；后续可改走 RULE_CREATE）。 */
+    public Rule createRule(Rule rule) {
+        if (rule.id() == null || rule.id().isBlank()) {
+            throw new IllegalArgumentException("规则 ID 不能为空");
+        }
+        if (ruleRepo.existsById(rule.id())) {
+            throw new IllegalArgumentException("规则已存在: " + rule.id());
+        }
+        String ruleSetId = rule.ruleSetId();
+        if (ruleSetId == null || ruleSetId.isBlank()) {
+            throw new IllegalArgumentException("ruleSetId 不能为空");
+        }
+        RuleSetDocument ruleSet = ruleSetRepo.findById(ruleSetId)
+                .orElseThrow(() -> new IllegalArgumentException("规则集不存在: " + ruleSetId));
+        RuleDocument doc = toRuleDocument(rule);
+        doc.setConfigVersion(1);
+        if (doc.getRuleCategory() == null) {
+            doc.setRuleCategory("BUSINESS");
+        }
+        Rule saved = toRule(ruleRepo.save(doc));
+        List<String> ids = new ArrayList<>(ruleSet.getRuleIds() != null ? ruleSet.getRuleIds() : List.of());
+        if (!ids.contains(saved.id())) {
+            ids.add(saved.id());
+            ruleSet.setRuleIds(ids);
+            ruleSetRepo.save(ruleSet);
+        }
+        return saved;
+    }
+
     public int getRuleConfigVersion(String ruleId) {
         return ruleRepo.findById(ruleId)
                 .map(doc -> doc.getConfigVersion() <= 0 ? 1 : doc.getConfigVersion())

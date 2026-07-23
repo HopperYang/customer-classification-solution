@@ -395,6 +395,40 @@ textarea {
   gap: 0.35rem 0.75rem;
 }
 
+.composite-score-editor .composite-row {
+  margin: 0.75rem 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border, #d8dee6);
+  border-radius: 6px;
+  background: var(--surface-muted, #f7f9fc);
+}
+
+.composite-score-editor .condition-row {
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+
+.composite-score-editor .condition-value {
+  flex: 1;
+  min-width: 12rem;
+}
+
+.composite-score-editor .between-inputs {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.composite-score-editor .inline-checkboxes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.75rem;
+}
+
+.panel-nested {
+  background: transparent;
+}
+
 .threshold-editor .segment-row {
   display: flex;
   align-items: center;
@@ -876,7 +910,21 @@ td {
 .notify-bell {
   position: relative;
   background: #374151;
-  padding-right: 1.25rem;
+  width: 2.4rem;
+  height: 2.4rem;
+  padding: 0;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.notify-bell:hover {
+  background: #4b5563;
+}
+
+.notify-bell-icon {
+  display: block;
 }
 
 .notify-badge {

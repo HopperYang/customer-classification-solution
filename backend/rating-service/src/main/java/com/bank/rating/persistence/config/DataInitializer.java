@@ -390,8 +390,53 @@ public class DataInitializer {
             ids.add("rule_email_domain");
         }
 
+        if (!ruleRepo.existsById("rule_age_job_combo")) {
+            ruleRepo.save(newAgeJobComboRule(ruleSetId));
+            ids.add("rule_age_job_combo");
+        }
+
         base.setRuleIds(ids);
         ruleSetRepo.save(base);
+    }
+
+    /** 年龄区间 × 职业 组合条件得分示例（COMPOSITE_SCORE_RULE）。 */
+    private RuleDocument newAgeJobComboRule(String ruleSetId) {
+        RuleDocument combo = new RuleDocument();
+        combo.setId("rule_age_job_combo");
+        combo.setRuleSetId(ruleSetId);
+        combo.setCustomerType("BASE");
+        combo.setName("年龄×职业组合得分");
+        combo.setRuleType("COMPOSITE_SCORE_RULE");
+        combo.setPriority(220);
+        combo.setEnabled(true);
+        combo.setCondition(Map.of(
+                "type", "COMPOSITE_ROWS",
+                "rows", List.of(
+                        Map.of(
+                                "label", "青年学生",
+                                "score", -3,
+                                "clauses", List.of(
+                                        Map.of("field", "age", "operator", "BETWEEN", "value", List.of(18, 25)),
+                                        Map.of("field", "jobTitle", "operator", "EQ", "value", "STUDENT"))),
+                        Map.of(
+                                "label", "壮年管理层",
+                                "score", 8,
+                                "clauses", List.of(
+                                        Map.of("field", "age", "operator", "BETWEEN", "value", List.of(26, 45)),
+                                        Map.of("field", "jobTitle", "operator", "IN",
+                                                "value", List.of("GENERAL_MANAGER", "DIRECTOR", "SENIOR_MANAGER")))),
+                        Map.of(
+                                "label", "高龄退休",
+                                "score", 5,
+                                "clauses", List.of(
+                                        Map.of("field", "age", "operator", "GTE", "value", 60),
+                                        Map.of("field", "jobTitle", "operator", "EQ", "value", "RETIRED"))))));
+        combo.setAction(Map.of("type", "ADD_SCORE"));
+        combo.setRuleCategory("BUSINESS");
+        combo.setLocked(false);
+        combo.setConfigVersion(1);
+        combo.setDescription("多字段组合命中时按首条匹配行加分，例如年龄分段与职业同时满足");
+        return combo;
     }
 
     /**

@@ -101,6 +101,7 @@ API：`GET /api/risk-level-configs`（经 rating-service 代理 CEP）
 | `rule_kyc_expired` | 条件 | KYC 过期天数 > 0 → -10 |
 | `rule_abnormal_tx` | 条件 | 异常交易标识 → -12 |
 | `rule_income_job_mismatch` | 组合 | 学生/自由职业且年收入 > 50 万 → -10 |
+| `rule_age_job_combo` | 组合条件得分 | 年龄区间×职业多行表：青年学生 -3、壮年管理层 +8、高龄退休 +5 |
 | `rule_monthly_tx` | 分段 | 月非柜面交易 5–30 笔 +6，100 笔以上 -4 |
 
 ### 4.2 / 4.3 客户类型分轨规则（已废弃）

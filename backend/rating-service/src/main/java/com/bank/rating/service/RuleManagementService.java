@@ -63,6 +63,10 @@ public class RuleManagementService {
         return strategyStore.updateRule(rule);
     }
 
+    public Rule createRule(Rule rule) {
+        return strategyStore.createRule(rule);
+    }
+
     public List<RuleRevisionSummaryDto> getRuleRevisions(String ruleId) {
         return strategyStore.getRuleRevisions(ruleId).stream().map(this::toSummary).toList();
     }

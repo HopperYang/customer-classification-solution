@@ -13,6 +13,7 @@ export const ruleTypeLabels: Record<string, string> = {
   THRESHOLD_RULE: '分段评分',
   ENUM_SCORE_RULE: '枚举评分',
   SCORE_RULE: '条件得分',
+  COMPOSITE_SCORE_RULE: '组合条件得分',
   BLACKLIST_RULE: '监管强制',
   OVERRIDE_RULE: '强制覆盖',
 };

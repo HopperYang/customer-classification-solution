@@ -125,6 +125,12 @@ export const api = {
       body: JSON.stringify(rule),
     }),
 
+  createRule: (rule: Rule) =>
+    request<Rule>('/api/rules', {
+      method: 'POST',
+      body: JSON.stringify(rule),
+    }),
+
   listCities: (q?: string) =>
     request<City[]>(`/api/metadata/cities${q ? `?q=${encodeURIComponent(q)}` : ''}`),
 

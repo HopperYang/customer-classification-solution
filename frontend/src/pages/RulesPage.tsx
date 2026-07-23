@@ -6,6 +6,7 @@ import ValidationSummary from '../components/ValidationSummary';
 import { ruleCategoryLabels, ruleTypeLabels } from '../constants/labels';
 import type { FieldSchema, Rule, ValidationIssue } from '../types';
 import { extractRuleFieldKeys, formatRuleKeyWithFields } from '../utils/ruleFields';
+import { buildNewCompositeScoreRule } from '../utils/compositeScoreForm';
 import { normalizeRule } from '../utils/segment';
 import { validateRulesLocally } from '../validation/ruleValidation';
 
@@ -23,6 +24,7 @@ export default function RulesPage() {
   const [filter, setFilter] = useState<'ALL' | 'REGULATORY' | 'BUSINESS'>('ALL');
   const [editorTab, setEditorTab] = useState<'edit' | 'history'>('edit');
   const [historyRefreshKey, setHistoryRefreshKey] = useState(0);
+  const [ruleSetId, setRuleSetId] = useState<string>('');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -33,7 +35,12 @@ export default function RulesPage() {
       ]);
       setSchemas(schemaData);
       setRules(effective.rules.map(normalizeRule));
-      setSelectedId(effective.rules[0]?.id ?? null);
+      setRuleSetId(effective.ruleSet.id);
+      setSelectedId((prev) =>
+        prev && effective.rules.some((r) => r.id === prev)
+          ? prev
+          : (effective.rules[0]?.id ?? null),
+      );
       setIssues([]);
     } catch (err) {
       setMessage(err instanceof Error ? err.message : '加载失败');
@@ -90,6 +97,23 @@ export default function RulesPage() {
     }
   };
 
+  const createCompositeRule = async () => {
+    if (!ruleSetId) {
+      setMessage('规则集未加载，无法新建');
+      return;
+    }
+    try {
+      const draft = buildNewCompositeScoreRule(ruleSetId);
+      const created = await api.createRule(draft);
+      setMessage('已新建组合条件得分规则（可继续编辑后提交复核）');
+      await load();
+      setSelectedId(created.id);
+      setEditorTab('edit');
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : '新建失败');
+    }
+  };
+
   const updateSelected = (updated: Rule) => {
     const normalized = normalizeRule(updated);
     setRules((prev) => prev.map((r) => (r.id === normalized.id ? normalized : r)));
@@ -113,6 +137,9 @@ export default function RulesPage() {
           零售/私行共用本套规则；等级差异在试算时按客户类型查分→等级表（BR-009）
         </p>
         <div className="actions">
+          <button type="button" className="btn-secondary" onClick={createCompositeRule}>
+            新建组合条件
+          </button>
           <button type="button" className="btn-secondary" onClick={() => runValidation(rules)}>
             校验规则
           </button>
@@ -192,43 +219,49 @@ export default function RulesPage() {
 
               {editorTab === 'edit' ? (
                 <>
-              <div className="form-row">
-                <label>
-                  <span className="rule-key">
-                    {formatRuleKeyWithFields(selectedRule.id, extractRuleFieldKeys(selectedRule))}
-                  </span>
-                  <span className="field-label">规则名称</span>
-                  <input
-                    value={selectedRule.name}
-                    onChange={(e) => updateSelected({ ...selectedRule, name: e.target.value })}
-                  />
-                </label>
-                <label className="checkbox field-inline">
-                  <input
-                    type="checkbox"
-                    checked={selectedRule.enabled}
-                    onChange={(e) =>
-                      updateSelected({ ...selectedRule, enabled: e.target.checked })
-                    }
-                  />
-                  启用此规则
-                </label>
-              </div>
+                  <div className="form-row">
+                    <label>
+                      <span className="rule-key">
+                        {formatRuleKeyWithFields(
+                          selectedRule.id,
+                          extractRuleFieldKeys(selectedRule),
+                        )}
+                      </span>
+                      <span className="field-label">规则名称</span>
+                      <input
+                        value={selectedRule.name}
+                        onChange={(e) =>
+                          updateSelected({ ...selectedRule, name: e.target.value })
+                        }
+                      />
+                    </label>
+                    <label className="checkbox field-inline">
+                      <input
+                        type="checkbox"
+                        checked={selectedRule.enabled}
+                        onChange={(e) =>
+                          updateSelected({ ...selectedRule, enabled: e.target.checked })
+                        }
+                      />
+                      启用此规则
+                    </label>
+                  </div>
 
-              <RuleDetailPanel
-                rule={selectedRule}
-                schemas={schemas}
-                readOnly={
-                  ![
-                    'THRESHOLD_RULE',
-                    'ENUM_SCORE_RULE',
-                    'SCORE_RULE',
-                    'BLACKLIST_RULE',
-                    'OVERRIDE_RULE',
-                  ].includes(selectedRule.ruleType)
-                }
-                onChange={updateSelected}
-              />
+                  <RuleDetailPanel
+                    rule={selectedRule}
+                    schemas={schemas}
+                    readOnly={
+                      ![
+                        'THRESHOLD_RULE',
+                        'ENUM_SCORE_RULE',
+                        'SCORE_RULE',
+                        'COMPOSITE_SCORE_RULE',
+                        'BLACKLIST_RULE',
+                        'OVERRIDE_RULE',
+                      ].includes(selectedRule.ruleType)
+                    }
+                    onChange={updateSelected}
+                  />
                 </>
               ) : (
                 <RuleHistoryPanel ruleId={selectedRule.id} refreshKey={historyRefreshKey} />

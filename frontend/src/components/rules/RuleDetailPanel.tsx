@@ -1,22 +1,39 @@
 import {
   formatSegmentRange,
   labelEnum,
+  operatorLabels,
   ruleCategoryLabels,
   ruleTypeLabels,
 } from '../../constants/labels';
 import { actionToText, conditionToText } from '../../utils/conditionText';
+import { parseCompositeScoreForm } from '../../utils/compositeScoreForm';
 import type { FieldSchema, Rule } from '../../types';
 import ThresholdRuleEditor from '../ThresholdRuleEditor';
 import EnumScoreRuleEditor from '../EnumScoreRuleEditor';
 import DomainScoreRuleEditor from '../DomainScoreRuleEditor';
 import ForceLevelRuleEditor from '../ForceLevelRuleEditor';
 import ScoreRuleEditor from '../ScoreRuleEditor';
+import CompositeScoreRuleEditor from '../CompositeScoreRuleEditor';
 
 interface Props {
   rule: Rule;
   schemas: FieldSchema[];
   readOnly?: boolean;
   onChange?: (rule: Rule) => void;
+}
+
+function compositeRowSummary(rule: Rule, schemas: FieldSchema[]): string[] {
+  const form = parseCompositeScoreForm(rule);
+  return form.rows.map((row) => {
+    const clauses = row.clauses
+      .map((c) => {
+        const name = schemas.find((s) => s.fieldKey === c.field)?.displayName ?? c.field;
+        const op = operatorLabels[c.operator] ?? c.operator;
+        return `${name} ${op} ${labelEnum(c.field, c.value)}`;
+      })
+      .join(' 且 ');
+    return `${row.label || '组合'}：${clauses} → ${row.score} 分`;
+  });
 }
 
 export default function RuleDetailPanel({ rule, schemas, readOnly, onChange }: Props) {
@@ -109,6 +126,22 @@ export default function RuleDetailPanel({ rule, schemas, readOnly, onChange }: P
             <DomainScoreRuleEditor rule={rule} onChange={handleChange} />
           ) : (
             <EnumScoreRuleEditor rule={rule} schemas={schemas} onChange={handleChange} />
+          )}
+        </section>
+      )}
+
+      {rule.ruleType === 'COMPOSITE_SCORE_RULE' && (
+        <section className="rule-section">
+          <h4>组合条件得分</h4>
+          <p className="muted">多字段同时满足时按首条匹配行加分（如年龄区间 + 职业）</p>
+          {readOnly ? (
+            <ul className="readable-box">
+              {compositeRowSummary(rule, schemas).map((line, i) => (
+                <li key={i}>{line}</li>
+              ))}
+            </ul>
+          ) : (
+            <CompositeScoreRuleEditor rule={rule} schemas={schemas} onChange={handleChange} />
           )}
         </section>
       )}

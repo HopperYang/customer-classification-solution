@@ -169,6 +169,7 @@ flowchart TD
 - [x] 支行含：名称、城市、详细地址、mscode、营业时间（文本；首期不结构化）  
 - [x] Maker 未批准不生效；Checker 登录见待办；站内通知闭环（含顶栏角标）  
 - [x] 鉴权只认 authority，不查 AD  
+- [x] 组合条件得分：`COMPOSITE_SCORE_RULE`（年龄×职业等多字段行表，首条命中加分）  
 
 ---
 

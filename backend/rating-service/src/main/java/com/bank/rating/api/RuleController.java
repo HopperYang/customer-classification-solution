@@ -83,8 +83,9 @@ public class RuleController {
     }
 
     @PostMapping("/rules")
+    @PreAuthorize("hasAuthority('" + RatingAuthorities.MAKER + "')")
     public Rule createRule(@RequestBody Rule rule) {
-        return ruleManagementService.saveRule(rule);
+        return ruleManagementService.createRule(rule);
     }
 
     @GetMapping("/rating/history")

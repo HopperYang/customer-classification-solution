@@ -48,6 +48,7 @@ public class RuleValidationService {
         switch (rule.ruleType()) {
             case THRESHOLD_RULE -> validateThreshold(rule, schemas, path, issues);
             case ENUM_SCORE_RULE -> validateEnumScore(rule, schemas, path, issues);
+            case COMPOSITE_SCORE_RULE -> validateComposite(rule, schemas, path, issues);
             case SCORE_RULE, BLACKLIST_RULE, OVERRIDE_RULE -> validateConditionRule(rule, schemas, path, issues);
         }
 
@@ -118,6 +119,47 @@ public class RuleValidationService {
         if (rule.ruleType() == RuleType.BLACKLIST_RULE) {
             if (rule.action() == null || rule.action().get("riskLevel") == null) {
                 issues.add(error(path + ".action", "REQUIRED", "黑名单规则必须指定强制风险等级"));
+            }
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private void validateComposite(Rule rule, Map<String, FieldSchema> schemas, String path,
+                                   List<ValidationIssueDto> issues) {
+        Map<String, Object> condition = rule.condition();
+        if (condition == null || !"COMPOSITE_ROWS".equals(condition.get("type"))) {
+            issues.add(error(path + ".condition", "REQUIRED", "组合规则须配置 COMPOSITE_ROWS"));
+            return;
+        }
+        List<Map<String, Object>> rows = (List<Map<String, Object>>) condition.get("rows");
+        if (rows == null || rows.isEmpty()) {
+            issues.add(error(path + ".condition.rows", "REQUIRED", "至少配置一行组合条件"));
+            return;
+        }
+        for (int i = 0; i < rows.size(); i++) {
+            Map<String, Object> row = rows.get(i);
+            String rowPath = path + ".condition.rows[" + i + "]";
+            if (row.get("score") == null) {
+                issues.add(error(rowPath + ".score", "REQUIRED", "组合行须设置得分"));
+            }
+            List<Map<String, Object>> clauses = (List<Map<String, Object>>) row.get("clauses");
+            if (clauses == null || clauses.isEmpty()) {
+                issues.add(error(rowPath + ".clauses", "REQUIRED", "组合行至少需要一个条件"));
+                continue;
+            }
+            if (clauses.size() < 2) {
+                issues.add(error(rowPath + ".clauses", "TOO_FEW", "组合行建议至少两个条件（如年龄+职业）"));
+            }
+            for (int j = 0; j < clauses.size(); j++) {
+                Map<String, Object> clause = clauses.get(j);
+                String field = clause.get("field") instanceof String f ? f : null;
+                if (field == null || !schemas.containsKey(field)) {
+                    issues.add(error(rowPath + ".clauses[" + j + "].field", "UNKNOWN_FIELD",
+                            "未知字段: " + field));
+                }
+                if (clause.get("operator") == null) {
+                    issues.add(error(rowPath + ".clauses[" + j + "].operator", "REQUIRED", "比较符不能为空"));
+                }
             }
         }
     }

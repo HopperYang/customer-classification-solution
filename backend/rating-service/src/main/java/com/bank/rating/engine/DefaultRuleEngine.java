@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -53,8 +54,8 @@ public class DefaultRuleEngine implements RuleEngine {
             }
 
             switch (rule.ruleType()) {
-                case THRESHOLD_RULE, ENUM_SCORE_RULE -> totalScore += evaluation.score();
-                case SCORE_RULE -> totalScore += evaluation.score();
+                case THRESHOLD_RULE, ENUM_SCORE_RULE, SCORE_RULE, COMPOSITE_SCORE_RULE ->
+                        totalScore += evaluation.score();
                 case BLACKLIST_RULE, OVERRIDE_RULE -> {
                     forcedLevel = evaluation.riskLevelOverride();
                     forcedLimit = evaluation.transferLimit();
@@ -80,8 +81,64 @@ public class DefaultRuleEngine implements RuleEngine {
         return switch (rule.ruleType()) {
             case THRESHOLD_RULE -> evaluateThreshold(rule, facts);
             case ENUM_SCORE_RULE -> evaluateEnumScore(rule, facts);
+            case COMPOSITE_SCORE_RULE -> evaluateComposite(rule, facts);
             case SCORE_RULE, BLACKLIST_RULE, OVERRIDE_RULE -> evaluateCondition(rule, facts);
         };
+    }
+
+    /**
+     * 组合条件得分：按 rows 顺序匹配，首条全部子条件命中即加该行得分。
+     * condition 形态：{ type: COMPOSITE_ROWS, rows: [{ label?, score, clauses: [{field,operator,value}] }] }
+     */
+    @SuppressWarnings("unchecked")
+    private RuleEvaluation evaluateComposite(Rule rule, CustomerFacts facts) {
+        Map<String, Object> condition = rule.condition();
+        if (condition == null || !"COMPOSITE_ROWS".equals(condition.get("type"))) {
+            RuleHit hit = new RuleHit(rule.id(), rule.name(), rule.ruleType(), rule.priority(),
+                    false, 0, null, rule.name() + " 组合条件未配置");
+            return new RuleEvaluation(false, 0, null, null, hit);
+        }
+        List<Map<String, Object>> rows = (List<Map<String, Object>>) condition.get("rows");
+        if (rows == null || rows.isEmpty()) {
+            RuleHit hit = new RuleHit(rule.id(), rule.name(), rule.ruleType(), rule.priority(),
+                    false, 0, null, rule.name() + " 无组合行");
+            return new RuleEvaluation(false, 0, null, null, hit);
+        }
+
+        for (int i = 0; i < rows.size(); i++) {
+            Map<String, Object> row = rows.get(i);
+            List<Map<String, Object>> clauses = (List<Map<String, Object>>) row.get("clauses");
+            if (clauses == null || clauses.isEmpty()) {
+                continue;
+            }
+            List<Map<String, Object>> children = new ArrayList<>();
+            for (Map<String, Object> clause : clauses) {
+                Map<String, Object> compare = new LinkedHashMap<>();
+                compare.put("type", "COMPARE");
+                compare.put("field", clause.get("field"));
+                compare.put("operator", clause.get("operator"));
+                compare.put("value", clause.get("value"));
+                children.add(compare);
+            }
+            Map<String, Object> andNode = new LinkedHashMap<>();
+            andNode.put("type", "AND");
+            andNode.put("children", children);
+            if (!conditionEvaluator.matches(andNode, facts)) {
+                continue;
+            }
+            int score = toInt(row.get("score"));
+            String label = row.get("label") instanceof String s && !s.isBlank()
+                    ? s
+                    : ("组合行#" + (i + 1));
+            String description = rule.name() + " 命中「" + label + "」→ " + score + " 分";
+            RuleHit hit = new RuleHit(rule.id(), rule.name(), rule.ruleType(), rule.priority(),
+                    true, score, null, description);
+            return new RuleEvaluation(true, score, null, null, hit);
+        }
+
+        RuleHit hit = new RuleHit(rule.id(), rule.name(), rule.ruleType(), rule.priority(),
+                false, 0, null, rule.name() + " 无组合行命中");
+        return new RuleEvaluation(false, 0, null, null, hit);
     }
 
     private RuleEvaluation evaluateEnumScore(Rule rule, CustomerFacts facts) {

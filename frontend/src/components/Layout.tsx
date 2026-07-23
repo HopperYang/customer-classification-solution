@@ -64,9 +64,22 @@ export default function Layout({ children }: LayoutProps) {
             type="button"
             className="notify-bell"
             aria-label="通知"
+            title="通知"
             onClick={() => setOpen((v) => !v)}
           >
-            通知
+            <svg
+              className="notify-bell-icon"
+              viewBox="0 0 24 24"
+              width="20"
+              height="20"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path
+                fill="currentColor"
+                d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22Zm6-6v-5a6 6 0 1 0-12 0v5l-2 2v1h16v-1l-2-2Z"
+              />
+            </svg>
             {unread > 0 && <span className="notify-badge">{unread > 99 ? '99+' : unread}</span>}
           </button>
           {open && (
