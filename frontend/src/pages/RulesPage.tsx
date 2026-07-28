@@ -3,10 +3,11 @@ import { api } from '../api/client';
 import RuleDetailPanel from '../components/rules/RuleDetailPanel';
 import RuleHistoryPanel from '../components/rules/RuleHistoryPanel';
 import ValidationSummary from '../components/ValidationSummary';
-import { ruleCategoryLabels, ruleTypeLabels } from '../constants/labels';
+import { ruleEffectClassLabels, ruleTypeLabels } from '../constants/labels';
 import type { FieldSchema, Rule, ValidationIssue } from '../types';
 import { extractRuleFieldKeys, formatRuleKeyWithFields } from '../utils/ruleFields';
 import { buildNewCompositeScoreRule } from '../utils/compositeScoreForm';
+import { isForceLevelRule, ruleEffectClass, type RuleEffectClass } from '../utils/ruleEffectClass';
 import { normalizeRule } from '../utils/segment';
 import { validateRulesLocally } from '../validation/ruleValidation';
 
@@ -21,7 +22,7 @@ export default function RulesPage() {
   const [issues, setIssues] = useState<ValidationIssue[]>([]);
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState<'ALL' | 'REGULATORY' | 'BUSINESS'>('ALL');
+  const [filter, setFilter] = useState<'ALL' | RuleEffectClass>('ALL');
   const [editorTab, setEditorTab] = useState<'edit' | 'history'>('edit');
   const [historyRefreshKey, setHistoryRefreshKey] = useState(0);
   const [ruleSetId, setRuleSetId] = useState<string>('');
@@ -58,11 +59,11 @@ export default function RulesPage() {
   }, [selectedId]);
 
   const selectedRule = rules.find((r) => r.id === selectedId);
-  const isRegulatory = selectedRule?.ruleCategory === 'REGULATORY';
+  const forceLevelSelected = selectedRule ? isForceLevelRule(selectedRule) : false;
 
   const filteredRules = rules.filter((r) => {
     if (filter === 'ALL') return true;
-    return r.ruleCategory === filter;
+    return ruleEffectClass(r.ruleType) === filter;
   });
 
   const runValidation = async (currentRules: Rule[]) => {
@@ -133,9 +134,6 @@ export default function RulesPage() {
     <div className="rules-page">
       <div className="page-header">
         <h2>评分规则（统一规则集）</h2>
-        <p className="muted" style={{ margin: 0 }}>
-          零售/私行共用本套规则；等级差异在试算时按客户类型查分→等级表（BR-009）
-        </p>
         <div className="actions">
           <button type="button" className="btn-secondary" onClick={createCompositeRule}>
             新建组合条件
@@ -153,14 +151,14 @@ export default function RulesPage() {
       <ValidationSummary issues={issues} />
 
       <div className="filter-tabs">
-        {(['ALL', 'REGULATORY', 'BUSINESS'] as const).map((f) => (
+        {(['ALL', 'FORCE_LEVEL', 'SCORE'] as const).map((f) => (
           <button
             key={f}
             type="button"
             className={`filter-tab ${filter === f ? 'active' : ''}`}
             onClick={() => setFilter(f)}
           >
-            {f === 'ALL' ? '全部' : ruleCategoryLabels[f]}
+            {f === 'ALL' ? '全部' : ruleEffectClassLabels[f]}
           </button>
         ))}
       </div>
@@ -172,14 +170,15 @@ export default function RulesPage() {
               key={rule.id}
               type="button"
               className={`rule-item ${rule.id === selectedId ? 'active' : ''} ${
-                rule.ruleCategory === 'REGULATORY' ? 'regulatory' : ''
+                isForceLevelRule(rule) ? 'force-level' : ''
               }`}
               onClick={() => setSelectedId(rule.id)}
             >
               <strong>{rule.name}</strong>
               <span className="rule-item-meta">
+                {ruleEffectClassLabels[ruleEffectClass(rule.ruleType)]}
+                {' · '}
                 {ruleTypeLabels[rule.ruleType] ?? rule.ruleType}
-                {rule.ruleCategory === 'REGULATORY' && ' · 监管'}
               </span>
             </button>
           ))}
@@ -188,11 +187,11 @@ export default function RulesPage() {
         <section className="rule-editor panel">
           {selectedRule ? (
             <>
-              {isRegulatory && (
+              {forceLevelSelected && (
                 <div className="regulatory-banner">
-                  监管规则：可在本系统修改触发条件与强制等级，变更须经 Maker-Checker 批准后生效
+                  强制定级：命中后直接给出等级，可短路后续计分；变更须经 Maker-Checker 批准后生效
                   {selectedRule.regulationRef && (
-                    <div className="muted">监管依据：{selectedRule.regulationRef}</div>
+                    <div className="muted">依据说明：{selectedRule.regulationRef}</div>
                   )}
                 </div>
               )}

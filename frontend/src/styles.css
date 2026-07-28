@@ -528,13 +528,14 @@ td {
   text-align: left;
 }
 
-.rule-item.regulatory {
-  border-left: 4px solid #dc2626;
+.rule-item.regulatory,
+.rule-item.force-level {
+  border-left: 4px solid #b45309;
 }
 
 .regulatory-banner {
-  background: #fef2f2;
-  color: #991b1b;
+  background: #fffbeb;
+  color: #92400e;
   padding: 0.75rem 1rem;
   border-radius: 8px;
   margin-bottom: 1rem;
@@ -645,12 +646,14 @@ td {
   font-weight: 600;
 }
 
-.badge-reg {
-  background: #fee2e2;
-  color: #991b1b;
+.badge-reg,
+.badge-force {
+  background: #ffedd5;
+  color: #9a3412;
 }
 
-.badge-biz {
+.badge-biz,
+.badge-score {
   background: #dbeafe;
   color: #1e40af;
 }
@@ -878,6 +881,151 @@ td {
   margin-top: 0.5rem;
 }
 
+/* 枚举/域名得分表：列对齐统一 */
+.enum-score-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0.75rem 0 0.5rem;
+}
+
+.enum-score-toolbar-title {
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.enum-score-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.enum-score-table th,
+.enum-score-table td {
+  padding: 0.65rem 0.85rem;
+  border-bottom: 1px solid #eef2f7;
+  vertical-align: middle;
+  text-align: left;
+}
+
+.enum-score-table thead th {
+  background: #f8fafc;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #64748b;
+  letter-spacing: 0.02em;
+}
+
+.enum-score-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.enum-score-table tbody tr:hover {
+  background: #f9fafb;
+}
+
+.enum-score-table .col-label {
+  width: 46%;
+}
+
+.enum-score-table .col-code {
+  width: 18%;
+  color: #64748b;
+  font-size: 0.9rem;
+}
+
+.enum-score-table .col-code code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.85rem;
+  background: #f1f5f9;
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+}
+
+.enum-score-table .col-score {
+  width: 18%;
+  text-align: right;
+}
+
+.enum-score-table th.col-score {
+  text-align: right;
+}
+
+.enum-score-table .col-status {
+  width: 18%;
+  text-align: center;
+}
+
+.enum-score-table th.col-status {
+  text-align: center;
+}
+
+.enum-score-table .col-action {
+  width: 6.5rem;
+  text-align: right;
+}
+
+.enum-score-table .score-input {
+  width: 5.5rem;
+  text-align: right;
+  padding: 0.4rem 0.5rem;
+  margin: 0;
+}
+
+.enum-score-table .domain-input {
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+}
+
+.enum-score-table .row-unconfigured {
+  background: #fffbeb;
+}
+
+.enum-score-table .row-default {
+  background: #f8fafc;
+}
+
+.enum-score-table .row-default .col-label {
+  font-weight: 600;
+}
+
+.enum-score-table .status-ok {
+  font-size: 0.8rem;
+  color: #64748b;
+}
+
+.enum-score-add-row {
+  display: grid;
+  grid-template-columns: minmax(12rem, 1fr) 5.5rem auto;
+  gap: 0.75rem;
+  align-items: center;
+  margin-top: 0.75rem;
+  padding: 0.75rem 0.85rem;
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  border-radius: 8px;
+}
+
+.enum-score-add-row .domain-input,
+.enum-score-add-row .score-input {
+  width: 100%;
+  margin: 0;
+}
+
+.domain-score-table .col-label {
+  width: auto;
+}
+
+.domain-score-table .col-score {
+  width: 7rem;
+}
+
 .segment-row-friendly {
   flex-wrap: wrap;
   align-items: flex-end;
@@ -1022,3 +1170,131 @@ td {
   color: #4b5563;
   margin-bottom: 0.35rem;
 }
+
+.city-multi-select {
+  position: relative;
+  width: 100%;
+}
+
+.city-multi-select-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+}
+
+.city-multi-select-trigger.open {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+.city-multi-select-trigger.empty .city-multi-select-summary {
+  color: #9ca3af;
+}
+
+.city-multi-select-summary {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.city-multi-select-caret {
+  color: #6b7280;
+  font-size: 0.75rem;
+}
+
+.city-multi-select-panel {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12);
+  overflow: hidden;
+}
+
+.city-multi-select-toolbar {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.65rem;
+  border-bottom: 1px solid #eef2f7;
+  background: #f8fafc;
+}
+
+.city-multi-select-toolbar input[type='search'] {
+  flex: 1;
+  margin: 0;
+  min-width: 0;
+}
+
+.city-multi-select-list {
+  max-height: 240px;
+  overflow: auto;
+  padding: 0.35rem 0;
+}
+
+.city-multi-select-option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 0.75rem;
+  margin: 0;
+  cursor: pointer;
+}
+
+.city-multi-select-option:hover {
+  background: #f3f4f6;
+}
+
+.city-multi-select-name {
+  flex: 1;
+}
+
+.city-multi-select-code {
+  font-size: 0.8rem;
+  color: #64748b;
+}
+
+.city-multi-select-empty {
+  margin: 0;
+  padding: 0.75rem;
+}
+
+.city-multi-select-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  padding: 0.65rem;
+  border-top: 1px solid #eef2f7;
+  background: #fafafa;
+}
+
+.city-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  font-size: 0.8rem;
+  color: #334155;
+  cursor: pointer;
+}
+
+.city-chip:hover {
+  border-color: #f87171;
+  color: #b91c1c;
+}
+

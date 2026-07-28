@@ -98,16 +98,26 @@ public class RuleValidationService {
             return;
         }
         Set<String> seen = new HashSet<>();
+        boolean hasDefault = false;
         for (int i = 0; i < rule.enumScores().size(); i++) {
             EnumScore entry = rule.enumScores().get(i);
             if (entry.value() == null || entry.value().isBlank()) {
                 issues.add(error(path + ".enumScores[" + i + "].value", "REQUIRED", "枚举值不能为空"));
             } else if (!seen.add(entry.value())) {
                 issues.add(error(path + ".enumScores[" + i + "].value", "DUPLICATE", "枚举值重复: " + entry.value()));
+            } else if (EnumScore.isDefault(entry.value())) {
+                hasDefault = true;
             } else if (schema != null && !schema.effectiveEnumCodes().contains(entry.value())) {
-                issues.add(error(path + ".enumScores[" + i + "].value", "INVALID_ENUM",
-                        "字段 " + rule.field() + " 不支持枚举值: " + entry.value()));
+                // 邮箱域名等自由列表不校验字段枚举域；仅当字段声明了枚举域才校验
+                if (schema.effectiveEnumCodes() != null && !schema.effectiveEnumCodes().isEmpty()) {
+                    issues.add(error(path + ".enumScores[" + i + "].value", "INVALID_ENUM",
+                            "字段 " + rule.field() + " 不支持枚举值: " + entry.value()));
+                }
             }
+        }
+        if (!hasDefault) {
+            issues.add(error(path + ".enumScores", "MISSING_DEFAULT",
+                    "枚举评分规则须包含「其他」默认项（" + EnumScore.DEFAULT_VALUE + "）"));
         }
     }
 

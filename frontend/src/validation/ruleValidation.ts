@@ -90,6 +90,7 @@ export function validateEnumScores(enumScores: EnumScore[], pathPrefix: string):
   }
 
   const seen = new Set<string>();
+  let hasDefault = false;
   enumScores.forEach((entry, i) => {
     if (!entry.value) {
       issues.push({
@@ -107,8 +108,18 @@ export function validateEnumScores(enumScores: EnumScore[], pathPrefix: string):
       });
     } else {
       seen.add(entry.value);
+      if (entry.value === '__DEFAULT__') hasDefault = true;
     }
   });
+
+  if (!hasDefault) {
+    issues.push({
+      path: `${pathPrefix}.enumScores`,
+      code: 'MISSING_DEFAULT',
+      message: '枚举评分规则须包含「其他」默认项',
+      severity: 'error',
+    });
+  }
 
   return issues;
 }

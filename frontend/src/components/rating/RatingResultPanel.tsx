@@ -21,7 +21,7 @@ export default function RatingResultPanel({ result, rules, riskLevels }: Props) 
           <strong className="result-value">
             {levelConfig?.displayName ?? result.riskLevel}
           </strong>
-          {result.forcedByBlacklist && <span className="badge badge-reg">监管强制</span>}
+          {result.forcedByBlacklist && <span className="badge badge-force">强制定级</span>}
         </div>
         <div className="result-card">
           <span className="result-label">综合得分</span>

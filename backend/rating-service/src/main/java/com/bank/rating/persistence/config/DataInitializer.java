@@ -44,12 +44,14 @@ public class DataInitializer {
             }
             ensureExtraFieldSchemas(fieldSchemaRepo);
             repairReferralChannelLabels(fieldSchemaRepo);
+            repairDateOfBirthFieldLabels(fieldSchemaRepo, ruleRepo);
             unlockLocalRegulationAsBusiness(ruleRepo);
             ensureLocalRegulationInvolvedSemantics(fieldSchemaRepo, ruleRepo);
             clearRegulatoryLockedFlag(ruleRepo);
             if (ruleSetRepo.count() > 0) {
                 ensureExtraBusinessRules(ruleRepo, ruleSetRepo);
                 ensureEmailDomainScoreRule(ruleRepo, ruleSetRepo);
+                ensureDefaultEnumScores(ruleRepo);
                 return;
             }
 
@@ -83,7 +85,38 @@ public class DataInitializer {
             }
             ensureExtraBusinessRules(ruleRepo, ruleSetRepo);
             ensureEmailDomainScoreRule(ruleRepo, ruleSetRepo);
+            ensureDefaultEnumScores(ruleRepo);
         };
+    }
+
+    /**
+     * DATE_OF_BIRTH 实为年龄分段枚举，勿与真正的出生日期字段 dateOfBirth 同名。
+     */
+    private void repairDateOfBirthFieldLabels(FieldSchemaRepository fieldSchemaRepo,
+                                              RuleRepository ruleRepo) {
+        fieldSchemaRepo.findById("DATE_OF_BIRTH").ifPresent(schema -> {
+            if ("出生日期".equals(schema.getDisplayName())
+                    || schema.getDisplayName() == null
+                    || schema.getDisplayName().isBlank()) {
+                schema.setDisplayName("年龄分段");
+                fieldSchemaRepo.save(schema);
+            }
+        });
+        ruleRepo.findAll().stream()
+                .filter(r -> "DATE_OF_BIRTH".equals(r.getField()) || (r.getId() != null && r.getId().endsWith("_DATE_OF_BIRTH")))
+                .forEach(r -> {
+                    if ("出生日期".equals(r.getName())) {
+                        r.setName("年龄分段");
+                        ruleRepo.save(r);
+                    }
+                });
+        // 保证真实出生日期字段展示名正确
+        fieldSchemaRepo.findById("dateOfBirth").ifPresent(schema -> {
+            if (schema.getDisplayName() == null || schema.getDisplayName().isBlank()) {
+                schema.setDisplayName("出生日期");
+                fieldSchemaRepo.save(schema);
+            }
+        });
     }
 
     /**
@@ -196,6 +229,86 @@ public class DataInitializer {
         saveSchemaIfAbsent(fieldSchemaRepo, "dateOfBirth", "出生日期", "DATE",
                 List.of("EQ", "GTE", "LTE", "BETWEEN"));
         ensureAgeDerivedSchema(fieldSchemaRepo);
+        ensureJobTitleSchema(fieldSchemaRepo);
+        ensureCommonDemoSchemas(fieldSchemaRepo);
+    }
+
+    /** BR-002 / H3：职业枚举主数据（元数据中心与规则依赖 jobTitle）。 */
+    private void ensureJobTitleSchema(FieldSchemaRepository fieldSchemaRepo) {
+        FieldSchemaDocument job = fieldSchemaRepo.findById("jobTitle").orElseGet(FieldSchemaDocument::new);
+        boolean emptyEnums = job.getEnumItems() == null || job.getEnumItems().isEmpty();
+        job.setFieldKey("jobTitle");
+        if (job.getDisplayName() == null || job.getDisplayName().isBlank()) {
+            job.setDisplayName("职业");
+        }
+        job.setDataType("ENUM");
+        job.setOperators(List.of("EQ", "IN", "NE", "NOT_IN"));
+        if (emptyEnums) {
+            List<EnumItemDocument> items = List.of(
+                    enumItem("GENERAL_MANAGER", "总经理", "General Manager"),
+                    enumItem("DIRECTOR", "董事/总监", "Director"),
+                    enumItem("SENIOR_MANAGER", "高级经理", "Senior Manager"),
+                    enumItem("EMPLOYEE", "普通员工", "Employee"),
+                    enumItem("SELF_EMPLOYED", "自由职业", "Self-employed"),
+                    enumItem("STUDENT", "学生", "Student"),
+                    enumItem("RETIRED", "退休", "Retired"),
+                    enumItem("OTHER", "其他", "Other"));
+            job.setEnumItems(items);
+            job.setEnumValues(items.stream().map(EnumItemDocument::getCode).toList());
+        } else if (job.getEnumValues() == null || job.getEnumValues().isEmpty()) {
+            job.setEnumValues(job.getEnumItems().stream().map(EnumItemDocument::getCode).toList());
+        }
+        if (job.getValueSource() == null || job.getValueSource().isBlank()) {
+            job.setValueSource("metadata");
+        }
+        fieldSchemaRepo.save(job);
+    }
+
+    /** 试算页常用人口字段（classification-category 未覆盖时补齐）。 */
+    private void ensureCommonDemoSchemas(FieldSchemaRepository fieldSchemaRepo) {
+        if (!fieldSchemaRepo.existsById("gender")) {
+            FieldSchemaDocument gender = new FieldSchemaDocument();
+            gender.setFieldKey("gender");
+            gender.setDisplayName("性别");
+            gender.setDataType("ENUM");
+            gender.setOperators(List.of("EQ", "IN", "NE"));
+            List<EnumItemDocument> items = List.of(
+                    enumItem("MALE", "男", "Male"),
+                    enumItem("FEMALE", "女", "Female"),
+                    enumItem("OTHER", "其他", "Other"));
+            gender.setEnumItems(items);
+            gender.setEnumValues(items.stream().map(EnumItemDocument::getCode).toList());
+            gender.setValueSource("demo");
+            fieldSchemaRepo.save(gender);
+        }
+        saveSchemaIfAbsent(fieldSchemaRepo, "annualIncome", "年收入", "NUMBER",
+                List.of("EQ", "GT", "GTE", "LT", "LTE", "BETWEEN"));
+        if (!fieldSchemaRepo.existsById("companySize")) {
+            FieldSchemaDocument size = new FieldSchemaDocument();
+            size.setFieldKey("companySize");
+            size.setDisplayName("雇主规模");
+            size.setDataType("ENUM");
+            size.setOperators(List.of("EQ", "IN", "NE"));
+            List<EnumItemDocument> items = List.of(
+                    enumItem("MICRO", "微型企业", "Micro"),
+                    enumItem("SMALL", "小型企业", "Small"),
+                    enumItem("MEDIUM", "中型企业", "Medium"),
+                    enumItem("LARGE", "大型企业", "Large"),
+                    enumItem("ENTERPRISE", "集团/超大型", "Enterprise"));
+            size.setEnumItems(items);
+            size.setEnumValues(items.stream().map(EnumItemDocument::getCode).toList());
+            size.setValueSource("demo");
+            fieldSchemaRepo.save(size);
+        }
+    }
+
+    private EnumItemDocument enumItem(String code, String zh, String en) {
+        EnumItemDocument item = new EnumItemDocument();
+        item.setCode(code);
+        item.setLabelChinese(zh);
+        item.setLabelEnglish(en);
+        item.setEnabled(true);
+        return item;
     }
 
     /** 年龄由出生日期/身份证派生，规则仍按 age 数值分段。 */
@@ -364,7 +477,8 @@ public class DataInitializer {
             remote.setField("isRemoteAccountOpening");
             remote.setEnumScores(List.of(
                     Map.of("value", "true", "score", 3),
-                    Map.of("value", "false", "score", 8)));
+                    Map.of("value", "false", "score", 8),
+                    Map.of("value", "__DEFAULT__", "score", 0)));
             remote.setRuleCategory("BUSINESS");
             remote.setLocked(false);
             remote.setConfigVersion(1);
@@ -409,8 +523,41 @@ public class DataInitializer {
             ids.add("rule_age_job_combo");
         }
 
+        if (!ruleRepo.existsById("rule_job_title")) {
+            ruleRepo.save(newJobTitleScoreRule(ruleSetId));
+            ids.add("rule_job_title");
+        }
+
         base.setRuleIds(ids);
         ruleSetRepo.save(base);
+    }
+
+    /** BR-002：职业枚举得分。 */
+    private RuleDocument newJobTitleScoreRule(String ruleSetId) {
+        RuleDocument job = new RuleDocument();
+        job.setId("rule_job_title");
+        job.setRuleSetId(ruleSetId);
+        job.setCustomerType("BASE");
+        job.setName("职业评分");
+        job.setRuleType("ENUM_SCORE_RULE");
+        job.setPriority(120);
+        job.setEnabled(true);
+        job.setField("jobTitle");
+        job.setEnumScores(List.of(
+                enumScore("GENERAL_MANAGER", 12),
+                enumScore("DIRECTOR", 10),
+                enumScore("SENIOR_MANAGER", 8),
+                enumScore("EMPLOYEE", 5),
+                enumScore("SELF_EMPLOYED", 3),
+                enumScore("STUDENT", 1),
+                enumScore("RETIRED", 4),
+                enumScore("OTHER", 2),
+                enumScore("__DEFAULT__", 0)));
+        job.setRuleCategory("BUSINESS");
+        job.setLocked(false);
+        job.setConfigVersion(1);
+        job.setDescription("按职业枚举取值计分；职业列表在元数据中心维护");
+        return job;
     }
 
     /** 年龄区间 × 职业 组合条件得分示例（COMPOSITE_SCORE_RULE）。 */
@@ -512,7 +659,8 @@ public class DataInitializer {
         email.setEnumScores(List.of(
                 enumScore("gmail.com", 1),
                 enumScore("163.com", 2),
-                enumScore("qq.com", 2)));
+                enumScore("qq.com", 2),
+                enumScore("__DEFAULT__", 0)));
         email.setRuleCategory("BUSINESS");
         email.setLocked(false);
         email.setConfigVersion(1);
@@ -525,6 +673,26 @@ public class DataInitializer {
         m.put("value", value);
         m.put("score", score);
         return m;
+    }
+
+    /** 所有 ENUM_SCORE_RULE 补齐「其他」默认项（幂等，不覆盖已有默认分）。 */
+    private void ensureDefaultEnumScores(RuleRepository ruleRepo) {
+        for (RuleDocument rule : ruleRepo.findAll()) {
+            if (!"ENUM_SCORE_RULE".equals(rule.getRuleType())) {
+                continue;
+            }
+            List<Map<String, Object>> scores = rule.getEnumScores() == null
+                    ? new ArrayList<>()
+                    : new ArrayList<>(rule.getEnumScores());
+            boolean hasDefault = scores.stream()
+                    .anyMatch(e -> "__DEFAULT__".equals(String.valueOf(e.get("value"))));
+            if (hasDefault) {
+                continue;
+            }
+            scores.add(enumScore("__DEFAULT__", 0));
+            rule.setEnumScores(scores);
+            ruleRepo.save(rule);
+        }
     }
 
     private List<ClassificationCategoryDocument> loadClassificationCategories() throws IOException {

@@ -14,13 +14,20 @@ export const ruleTypeLabels: Record<string, string> = {
   ENUM_SCORE_RULE: '枚举评分',
   SCORE_RULE: '条件得分',
   COMPOSITE_SCORE_RULE: '组合条件得分',
-  BLACKLIST_RULE: '监管强制',
+  BLACKLIST_RULE: '强制定级',
   OVERRIDE_RULE: '强制覆盖',
 };
 
+/** 按命中效果分类（规则页筛选/展示用） */
+export const ruleEffectClassLabels: Record<string, string> = {
+  FORCE_LEVEL: '强制定级',
+  SCORE: '计分规则',
+};
+
+/** @deprecated 历史 ruleCategory；界面改用 ruleEffectClassLabels */
 export const ruleCategoryLabels: Record<string, string> = {
-  REGULATORY: '监管规则',
-  BUSINESS: '业务规则',
+  REGULATORY: '强制定级',
+  BUSINESS: '计分规则',
 };
 
 export const operatorLabels: Record<string, string> = {

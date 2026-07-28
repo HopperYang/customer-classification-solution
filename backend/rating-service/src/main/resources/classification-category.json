@@ -64,8 +64,8 @@
     {
         "ratingInputSetCode": "AO",
         "ratingInputFieldCode": "DATE_OF_BIRTH",
-        "ratingInputFieldChinese": "出生日期",
-        "ratingInputFieldEnglish": "Date of Birth",
+        "ratingInputFieldChinese": "年龄分段",
+        "ratingInputFieldEnglish": "Age Band (from Date of Birth)",
         "ratingInputSegmentations": [
             {
                 "ratingInputSegmentationCode": "A",

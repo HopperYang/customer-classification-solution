@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '../api/client';
+import CityMultiSelect, { type CityOption } from '../components/CityMultiSelect';
 import type { Branch, City, FieldSchema, RiskLevelConfig, ScoreMapping, SpecialCityForceConfig } from '../types';
 import { formatMoney } from '../constants/labels';
 
@@ -25,8 +26,6 @@ export default function MetadataPage() {
   const [riskLevels, setRiskLevels] = useState<RiskLevelConfig[]>([]);
   const [scoreType, setScoreType] = useState<'RETAIL' | 'PRIVATE'>('RETAIL');
   const [specialCities, setSpecialCities] = useState<SpecialCityForceConfig | null>(null);
-  const [cityDraft, setCityDraft] = useState('');
-  const [newCityCode, setNewCityCode] = useState('');
 
   const load = useCallback(async () => {
     setMessage('');
@@ -37,9 +36,14 @@ export default function MetadataPage() {
       if (tab === 'scoreMap') setScoreMaps(await api.listScoreMappings());
       if (tab === 'riskLevels') setRiskLevels(await api.listMetadataRiskLevels());
       if (tab === 'specialCities') {
-        const cfg = await api.getSpecialCities();
+        const [cfg, branchList, cityList] = await Promise.all([
+          api.getSpecialCities(),
+          api.listBranches(),
+          api.listCities(),
+        ]);
         setSpecialCities(cfg);
-        setCityDraft(cfg.cityCodes.join('\n'));
+        setBranches(branchList);
+        setCities(cityList);
       }
     } catch (err) {
       setMessage(err instanceof Error ? err.message : '加载失败');
@@ -49,6 +53,26 @@ export default function MetadataPage() {
   useEffect(() => {
     load();
   }, [load]);
+
+  /** 支行所在城市去重，并用城市码表补名称 */
+  const branchCityOptions: CityOption[] = useMemo(() => {
+    const nameByCode = new Map(cities.map((c) => [c.cityCode, c.cityName]));
+    const codes = [
+      ...new Set(
+        branches
+          .map((b) => b.cityCode?.trim())
+          .filter((code): code is string => Boolean(code)),
+      ),
+    ];
+    // 已选但不在支行城市中的码仍展示，避免历史配置丢失
+    const selectedExtras = (specialCities?.cityCodes ?? []).filter((c) => !codes.includes(c));
+    return [...codes, ...selectedExtras]
+      .map((cityCode) => ({
+        cityCode,
+        cityName: nameByCode.get(cityCode) ?? cityCode,
+      }))
+      .sort((a, b) => a.cityName.localeCompare(b.cityName, 'zh-CN'));
+  }, [branches, cities, specialCities?.cityCodes]);
 
   const activeScoreMap = scoreMaps.find((m) => m.customerType === scoreType);
 
@@ -88,19 +112,12 @@ export default function MetadataPage() {
     setMessage('等级额度已保存');
   };
 
-  const parseCityCodes = (text: string) =>
-    text
-      .split(/[\s,，;；]+/)
-      .map((s) => s.trim())
-      .filter(Boolean);
-
   const submitSpecialCities = async () => {
     if (!specialCities) return;
     try {
-      const codes = parseCityCodes(cityDraft);
       const cr = await api.saveSpecialCities({
         ...specialCities,
-        cityCodes: codes,
+        cityCodes: specialCities.cityCodes,
       });
       setMessage(`已提交复核：${cr.title ?? cr.id}（批准前不生效）`);
     } catch (err) {
@@ -337,7 +354,8 @@ export default function MetadataPage() {
       {tab === 'specialCities' && specialCities && (
         <div className="panel" style={{ maxWidth: 560 }}>
           <p className="muted">
-            开户城市（前四位）落在名单内时，强制指定风险等级并短路后续计分（BR-005）。修改需 Checker 批准后生效。
+            开户城市（前四位）落在名单内时，强制指定风险等级并短路后续计分（BR-005）。
+            城市选项来自「支行」所在城市；修改需 Checker 批准后生效。
           </p>
           <label className="field-label">强制等级</label>
           <select
@@ -369,35 +387,23 @@ export default function MetadataPage() {
             }
           />
           <label className="field-label" style={{ marginTop: 12, display: 'block' }}>
-            城市码名单（每行一个，或逗号分隔）
+            特殊开户城市（多选）
           </label>
-          <textarea
-            rows={8}
-            value={cityDraft}
-            onChange={(e) => setCityDraft(e.target.value)}
-            placeholder={'6501\n5401'}
+          <CityMultiSelect
+            options={branchCityOptions}
+            value={specialCities.cityCodes}
+            onChange={(cityCodes) => setSpecialCities({ ...specialCities, cityCodes })}
+            placeholder="从支行所在城市中选择"
           />
-          <div className="actions" style={{ marginTop: 8 }}>
-            <input
-              placeholder="快速添加城市码"
-              value={newCityCode}
-              onChange={(e) => setNewCityCode(e.target.value)}
-              style={{ maxWidth: 160 }}
-            />
+          {branchCityOptions.length === 0 && (
+            <p className="muted tip">暂无支行城市可选，请先在「支行」中维护所在城市码。</p>
+          )}
+          <div className="actions" style={{ marginTop: 12 }}>
             <button
               type="button"
-              className="btn-secondary"
-              onClick={() => {
-                const code = newCityCode.trim();
-                if (!code) return;
-                const next = [...parseCityCodes(cityDraft), code];
-                setCityDraft([...new Set(next)].join('\n'));
-                setNewCityCode('');
-              }}
+              onClick={() => void submitSpecialCities()}
+              disabled={specialCities.cityCodes.length === 0}
             >
-              添加
-            </button>
-            <button type="button" onClick={() => void submitSpecialCities()}>
               提交复核
             </button>
           </div>
